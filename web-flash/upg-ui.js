@@ -29,8 +29,15 @@ function controls() {
     ui.connect.disabled = busy || (!client && (!hasApi() || !validBaud()));
     ui.connect.textContent = client ? "断开设备" : "连接设备";
     ui.start.disabled = busy || loading || !device || !plan || !sameConfig() || Boolean(compatibility());
-    ui.device.textContent = device ? "产品 " + device.product + " · 目标 " + device.target + " · 硬件 " +
-        device.hardware + " · " + modeName(device) + " · " + version(device.app) : "尚未连接设备";
+    ui.device.textContent = device ? [
+        device.name,
+        "Boot " + version(device.boot),
+        device.valid ? "App " + version(device.app) : "App 未安装",
+        "模式 " + modeName(device),
+        "产品 " + device.product,
+        "目标 " + device.target,
+        "硬件 " + device.hardware
+    ].filter(Boolean).join(" · ") : "尚未连接设备";
 }
 
 function status(text) { ui.status.textContent = text; }
@@ -40,7 +47,10 @@ function readyMessage() {
     if (client && !sameConfig()) return "升级包的握手速率不同，请断开后重新连接。";
     const problem = compatibility();
     if (problem) return problem;
-    return device && plan ? "兼容性检查通过，可以确认升级。" : "请选择升级包并连接设备。";
+    if (device) {
+        return plan ? "兼容性检查通过，可以确认升级。" : "已读取设备信息。选择升级包后可升级。";
+    }
+    return "请选择升级包并连接设备。";
 }
 
 ui.file.addEventListener("change", async () => {
@@ -60,8 +70,8 @@ ui.file.addEventListener("change", async () => {
     ui.pack.textContent = "正在校验升级包…";
     controls();
     try {
-        if (!/\.upgb?$/i.test(file.name) || !file.size || file.size > maxPackageBytes) {
-            throw new Error("请选择不超过 64 MiB 的 .upg 或 .upgb 文件。");
+        if (!/\.(?:hiker|upgb?)$/i.test(file.name) || !file.size || file.size > maxPackageBytes) {
+            throw new Error("请选择不超过 64 MiB 的 .HIKER、.upg 或 .upgb 文件。");
         }
         const buffer = await file.arrayBuffer();
         const bundle = new Uint8Array(buffer, 0, Math.min(4, buffer.byteLength)).join(",") === "85,80,66,49";

@@ -226,8 +226,11 @@ export class UpgradeClient {
         const mode = field(8, 1)[0], valid = field(9, 1)[0];
         ensure(serial && int(serial.length, 1, 32) && serial.every((byte) => byte >= 0x21 && byte <= 0x7e) &&
             mode <= 1 && valid <= 1, "设备身份或启动模式无效。");
+        const label = fields.get(0x000a);
+        const name = label && label.length <= 64
+            ? new TextDecoder().decode(label).replace(/[\x00-\x1f\x7f]/g, "").trim() : "";
         return { product: uint(1), hardware: uint(2), serial: new TextDecoder().decode(serial),
-            target: uint(5), app: uint(6), boot: uint(7), mode, valid: Boolean(valid) };
+            target: uint(5), app: uint(6), boot: uint(7), mode, valid: Boolean(valid), name };
     }
 
     async capabilities() {
