@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="接入小智服务，验证应用层握手，附完整工程源码、构建记录和实板串口日志。">
+<title>BK7258 原生 Windows 开发（六）接入小智服务，验证应用层握手</title>
+
+<link rel='canonical' href='https://clingyang.github.io/p/bk7258-xiaozhi/'>
+
+<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="BK7258 原生 Windows 开发（六）接入小智服务，验证应用层握手">
+<meta property='og:description' content="接入小智服务，验证应用层握手，附完整工程源码、构建记录和实板串口日志。">
+<meta property='og:url' content='https://clingyang.github.io/p/bk7258-xiaozhi/'>
+<meta property='og:site_name' content='CLing'>
+<meta property='og:type' content='article'><meta property='article:section' content='Post' /><meta property='article:tag' content='BK7258' /><meta property='article:tag' content='Armino' /><meta property='article:tag' content='Windows' /><meta property='article:published_time' content='2026-12-02T00:06:00&#43;08:00'/><meta property='article:modified_time' content='2026-12-02T01:54:41&#43;08:00'/>
+<meta name="twitter:title" content="BK7258 原生 Windows 开发（六）接入小智服务，验证应用层握手">
+<meta name="twitter:description" content="接入小智服务，验证应用层握手，附完整工程源码、构建记录和实板串口日志。">
+    </head>
+    <body class="
+    article-page
+    ">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended"><aside class="sidebar left-sidebar sticky ">
+    <button class="hamburger hamburger--spin" type="button" id="toggle-menu" aria-label="切换菜单">
+        <span class="hamburger-box">
+            <span class="hamburger-inner"></span>
+        </span>
+    </button>
+
+    <header>
+        
+            
+            <figure class="site-avatar">
+                <a href="/">
+                
+                    
+                    
+                    
+                        
+                        <img src="/img/avatar_hu1200063259539398638.png" width="300"
+                            height="290" class="site-logo" loading="lazy" alt="Avatar">
+                    
+                
+                </a>
+                
+                    <span class="emoji">🏀</span>
+                
+            </figure>
+            
+        
+        
+        <div class="site-meta">
+            <h1 class="site-name"><a href="/">CLing</a></h1>
+            <h2 class="site-description">你好 欢迎来到我的博客</h2>
+        </div>
+    </header><ol class="menu" id="main-menu">
+        
+        
+        
+        <li >
+            <a href='/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-home" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <polyline points="5 12 3 12 12 3 21 12 19 12" />
+  <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
+  <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
+</svg>
+
+
+
+                
+                <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/%E5%85%B3%E4%BA%8E/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-user" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="7" r="4" />
+  <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+</svg>
+
+
+
+                
+                <span>关于</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/archives/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-archive" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <rect x="3" y="4" width="18" height="4" rx="2" />
+  <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10" />
+  <line x1="10" y1="12" x2="14" y2="12" />
+</svg>
+
+
+
+                
+                <span>档案</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/%E6%8A%80%E6%9C%AF%E9%93%BE%E6%8E%A5/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
+  <path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" />
+</svg>
+
+
+
+                
+                <span>技术链接</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/search/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-search" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="10" cy="10" r="7" />
+  <line x1="21" y1="21" x2="15" y2="15" />
+</svg>
+
+
+
+                
+                <span>搜索</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/web-flash/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
+  <path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" />
+</svg>
+
+
+
+                
+                <span>网页烧录</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/excel/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>Excel教程</span>
+            </a>
+        </li>
+        
+        <li class="menu-bottom-section">
+            <ol class="menu">
+
+                
+                    <li id="dark-mode-toggle">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-left" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="8" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg>
+
+
+
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-right" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="16" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg>
+
+
+
+                        <span>暗色模式</span>
+                    </li>
+                
+            </ol>
+        </li>
+    </ol>
+</aside>
+
+    <aside class="sidebar right-sidebar sticky">
+        
+            
+                
+    <section class="widget archives">
+        <div class="widget-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+        </div>
+        <h2 class="widget-title section-title">目录</h2>
+        
+        <div class="widget--toc">
+            <nav id="TableOfContents">
+  <ol>
+    <li><a href="#为什么同时支持-mqtt-和-websocket">为什么同时支持 MQTT 和 WebSocket</a></li>
+    <li><a href="#准备自己的-wi-fi-配置">准备自己的 Wi-Fi 配置</a></li>
+    <li><a href="#编译和查找固件">编译和查找固件</a></li>
+    <li><a href="#跟着源码走一次握手">跟着源码走一次握手</a></li>
+    <li><a href="#第一次绑定小智账号">第一次绑定小智账号</a>
+      <ol>
+        <li><a href="#从等待绑定到第一次成功握手">从等待绑定到第一次成功握手</a></li>
+      </ol>
+    </li>
+    <li><a href="#串口怎样判断连到了哪一层">串口怎样判断连到了哪一层</a></li>
+    <li><a href="#ap-与-cp-的入口">AP 与 CP 的入口</a>
+      <ol>
+        <li><a href="#ap">AP</a></li>
+        <li><a href="#cp">CP</a></li>
+      </ol>
+    </li>
+    <li><a href="#源码与相关篇目">源码与相关篇目</a></li>
+    <li><a href="#本次实板验证">本次实板验证</a></li>
+  </ol>
+</nav>
+        </div>
+    </section>
+
+            
+        
+    </aside>
+
+
+            <main class="main full-width">
+    <article class="main-article">
+    <header class="article-header">
+
+    <div class="article-details">
+    
+    <header class="article-category">
+        
+            <a href="/categories/%E5%8D%95%E7%89%87%E6%9C%BA/" >
+                单片机
+            </a>
+        
+    </header>
+    
+
+    <div class="article-title-wrapper">
+        <h2 class="article-title">
+            <a href="/p/bk7258-xiaozhi/">BK7258 原生 Windows 开发（六）接入小智服务，验证应用层握手</a>
+        </h2>
+    
+        
+        <h3 class="article-subtitle">
+            接入小智服务，验证应用层握手，附完整工程源码、构建记录和实板串口日志。
+        </h3>
+        
+    </div>
+
+    
+    
+    
+    
+    <footer class="article-time">
+        
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-calendar-time" width="56" height="56" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M11.795 21h-6.795a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4" />
+  <circle cx="18" cy="18" r="4" />
+  <path d="M15 3v4" />
+  <path d="M7 3v4" />
+  <path d="M3 11h16" />
+  <path d="M18 16.496v1.504l1 1" />
+</svg>
+                <time class="article-time--published">2026-12-02</time>
+            </div>
+        
+
+        
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-clock" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15 15" />
+</svg>
+
+
+
+                <time class="article-time--reading">
+                    阅读时长: 10 分钟
+                </time>
+            </div>
+        
+    </footer>
+    
+
+    
+</div>
+
+</header>
+
+    <section class="article-content">
+    
+    
+    <p>这块 BK7258 接入 2.4 GHz Wi-Fi 后，通过官方 OTA 服务完成账号绑定，拿到了 MQTT 连接参数。实板收到了 Broker 的 <code>CONNACK</code> 和小智服务端的 <code>hello</code>，随后主动结束会话。串口能区分“服务已经响应”“设备还在等绑定”和“应用层握手成功”这三个阶段。本例验证到握手和正常关闭，麦克风采集、Opus 音频收发与扬声器播放尚未实测。</p>
+<h2 id="为什么同时支持-mqtt-和-websocket">为什么同时支持 MQTT 和 WebSocket
+</h2><p>小智参考固件先检查 OTA 返回的 <code>mqtt</code> 配置。存在这个对象时，设备用 MQTT 发送控制消息，服务端在 <code>hello</code> 中协商后续 UDP 音频通道。OTA 也可能只返回 <code>websocket</code>，此时设备使用分配的地址和 token。本文保留两条路径，也允许开发者指定自己部署的兼容 WSS 服务。公共云是否提供某条路径，由当次 OTA 响应决定。<a class="link" href="https://github.com/78/xiaozhi-esp32/blob/main/docs/ota.md"  target="_blank" rel="noopener"
+    >小智 OTA 协议</a> · <a class="link" href="https://github.com/78/xiaozhi-esp32/blob/main/docs/websocket_zh.md"  target="_blank" rel="noopener"
+    >小智 WebSocket 协议</a></p>
+<p>博通也有官方小智工程 <code>smp_ai_xiaozhi/projects/xiaozhi</code>，提供音频、按键和设备接入参考。本例保持开发环境的 Armino SMP <code>release/v3.1.1.10</code>，沿用立创板上已经使用的 CP/AP 配置，并复用博通小智工程中的 Eclipse Paho MQTT 报文编解码代码。需要完整音频时，还要按实际板卡核对麦克风、功放和供电引脚。<a class="link" href="https://gitee.com/bekencorp/smp_ai_xiaozhi/tree/b2a3182eea8548aa46108c067f9197862988a58e/projects/xiaozhi"  target="_blank" rel="noopener"
+    >博通小智工程</a> · <a class="link" href="https://github.com/bekencorp/bk_solution_ai"  target="_blank" rel="noopener"
+    >博通 BK7258 AI 方案</a></p>
+<h2 id="准备自己的-wi-fi-配置">准备自己的 Wi-Fi 配置
+</h2><p>公共工程把 SSID 和密码留空。第一条命令准备一个仅存在于本机的配置目录，随后把配置模板复制为 <code>xiaozhi_config.local.h</code>。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span><span class="lnt">3
+</span><span class="lnt">4
+</span><span class="lnt">5
+</span><span class="lnt">6
+</span><span class="lnt">7
+</span><span class="lnt">8
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nb">Set-Location</span> <span class="n">E:</span><span class="p">\</span><span class="n">Code</span><span class="p">\</span><span class="n">BK7258_demo</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$privateDir</span> <span class="p">=</span> <span class="nb">Join-Path</span> <span class="nv">$env:LOCALAPPDATA</span> <span class="s2">&#34;BK7258-private&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nb">New-Item</span> <span class="n">-ItemType</span> <span class="n">Directory</span> <span class="n">-Path</span> <span class="nv">$privateDir</span> <span class="n">-Force</span> <span class="p">|</span> <span class="nb">Out-Null</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$configFile</span> <span class="p">=</span> <span class="nb">Join-Path</span> <span class="nv">$privateDir</span> <span class="s2">&#34;xiaozhi_config.local.h&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(!(</span><span class="nb">Test-Path</span> <span class="n">-LiteralPath</span> <span class="nv">$configFile</span><span class="p">))</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nb">Copy-Item</span> <span class="p">.\</span><span class="n">xiaozhi_client</span><span class="p">\</span><span class="n">ap</span><span class="p">\</span><span class="n">xiaozhi_config</span><span class="p">.</span><span class="py">example</span><span class="p">.</span><span class="nb">h </span><span class="nv">$configFile</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="n">notepad</span><span class="p">.</span><span class="py">exe</span> <span class="nv">$configFile</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>在私有配置中更改 <code>XZ_WIFI_SSID</code> 和 <code>XZ_WIFI_PASSWORD</code>。两项都是 C 字符串，字符串中的双引号和反斜线要按 C 语法转义。使用小智公共云时，保持 <code>XZ_OTA_URL</code> 为 <code>https://api.tenclass.net/xiaozhi/ota/</code>，保持 <code>XZ_DIRECT_WSS</code> 为空。</p>
+<p>准备本机私有配置时，命令行导出当前 Wi-Fi 配置曾失败。现场改为经用户授权，通过 Windows WLAN API 读取当前已连接的配置。读者直接在私有头文件中手工填写自己的 SSID、密码即可完成同一步骤。</p>
+<p>设备取自身 STA MAC 作为 <code>Device-Id</code>。默认的 <code>Client-Id</code> 是板上首次运行时生成的 UUID v4，保存在 EasyFlash。要通过下文的 Windows 私有窗口协助绑定，可先在本机运行 <code>[guid]::NewGuid().ToString()</code>，将生成值写入这块板专用的 <code>XZ_CLIENT_UUID</code>。同一块板重新编译时沿用该值。Wi-Fi 密码、私人服务 token 及嵌入它们的固件都应留在自己的机器上。</p>
+<h2 id="编译和查找固件">编译和查找固件
+</h2><p>本例使用 Armino Bash 0.3.0 中的 Arm GCC 10.3.1、Ninja 和 Python，以及另行安装的 CMake 3.28.6。在同一 PowerShell 窗口中指定私有配置目录。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span><span class="lnt">3
+</span><span class="lnt">4
+</span><span class="lnt">5
+</span><span class="lnt">6
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nv">$env:BK_PRIVATE_CONFIG</span> <span class="p">=</span> <span class="nv">$privateDir</span>
+</span></span><span class="line"><span class="cl"><span class="p">.\</span><span class="n">build</span><span class="p">.</span><span class="py">bat</span> <span class="n">xiaozhi_client</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Get-Content</span> <span class="p">.\</span><span class="n">xiaozhi_client</span><span class="p">\</span><span class="nb">build-private</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="py">log</span> <span class="n">-Tail</span> <span class="mf">8</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Get-Item</span> <span class="p">.\</span><span class="n">xiaozhi_client</span><span class="p">\</span><span class="nb">build-private</span><span class="p">\</span><span class="n">bk7258</span><span class="p">\</span><span class="n">xiaozhi_client</span><span class="p">\</span><span class="n">package</span><span class="p">\</span><span class="nb">all-app</span><span class="p">.</span><span class="py">bin</span> <span class="p">|</span>
+</span></span><span class="line"><span class="cl">    <span class="nb">Select-Object</span> <span class="n">FullName</span><span class="p">,</span> <span class="n">Length</span><span class="p">,</span> <span class="n">LastWriteTime</span>
+</span></span><span class="line"><span class="cl"><span class="p">&amp;</span> <span class="s1">&#39;D:\BK\tools\Armino-Bash\Tools\python-3.12.10-embed-amd64\python.exe&#39;</span> <span class="p">.\</span><span class="n">verify_image</span><span class="p">.</span><span class="py">py</span> <span class="n">xiaozhi_client</span> <span class="p">-</span><span class="n">-private</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>检查日志末行 <code>EXIT=0</code>，核对 <code>all-app.bin</code> 非空及更新时间。构建脚本自动把公共输出放在 <code>build</code>，把设置了 <code>BK_PRIVATE_CONFIG</code> 的输出放在 <code>build-private</code>。若更换了私有配置目录的路径，先将旧 <code>build-private</code> 改名留档，再重新生成缓存。私人头文件、绑定码和嵌入凭据的镜像都留在本机。</p>
+<h2 id="跟着源码走一次握手">跟着源码走一次握手
+</h2><div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>文件</th>
+          <th>执行内容</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td><code>ap/ap_main.c</code></td>
+          <td>配置 STA，等待 DHCP 和 UTC 时间，获取本板 MAC 及稳定 UUID，启动握手。</td>
+      </tr>
+      <tr>
+          <td><code>ap/xz_tls.c</code>、<code>ap/public_roots.inc</code></td>
+          <td>通过 mbedTLS 校验证书链和主机名，对链中证书逐一检查 UTC 有效期。</td>
+      </tr>
+      <tr>
+          <td><code>ap/xz_http.c</code></td>
+          <td>解析 HTTPS/WSS 地址与 HTTP 响应头，处理长度已知、chunked 或由连接关闭标识结束的 HTTP 响应。</td>
+      </tr>
+      <tr>
+          <td><code>ap/xz_protocol.c</code></td>
+          <td>发起 OTA、识别激活状态，再选择 MQTT 或 WSS。WSS 检查 Upgrade 响应，发送 client hello 并校验 server hello。</td>
+      </tr>
+      <tr>
+          <td><code>ap/mqtt_probe.c</code>、<code>ap/mqtt_packet/</code></td>
+          <td>使用 OTA 给出的临时 MQTT 凭据 CONNECT，核对 CONNACK，发布 hello 并解析服务端协商的会话和 UDP 参数，随后关闭会话。</td>
+      </tr>
+      <tr>
+          <td><code>private-binding.ps1</code></td>
+          <td>在 Windows 本地窗口显示该设备的短时绑定码，避免把号码写入串口抓取和构建日志。</td>
+      </tr>
+  </tbody>
+</table></div>
+<p>SDK 的 NTP 任务通过 DNS 和 UDP/123 同步时间，例程将时区设为 UTC。该 SDK 的默认 mbedTLS 配置可关闭库自带的日历检查，因此工程在证书校验回调中补上有效期判断。信任库包含 DigiCert Global Root CA、DigiCert Global Root G2 和 ISRG Root X1。私有服务器使用其他根时，在私有配置中设置 <code>XZ_PRIVATE_CA_PEM</code>，填受信任根的 PEM 公钥证书，并使用与服务器证书匹配的域名。</p>
+<p>OTA 采用 <code>Activation-Version: 1</code>，发送本板 MAC、UUID 及 BK7258 工程标识，接收配网与会话配置。工程只读取有关激活和连接的字段。若 OTA 同时提供 <code>firmware</code> 下载地址，本例不会据此自动改写 Flash。</p>
+<h2 id="第一次绑定小智账号">第一次绑定小智账号
+</h2><p>公共源码中 <code>XZ_SHOW_BINDING_CODE</code> 默认为 <code>0</code>，串口只提示 <code>ACTIVATION_PENDING</code>。在自己的串口终端发送 <code>ap_cmd mac</code>（末尾附换行），从 <code>sta mac</code> 一行读取这块板的 Wi-Fi STA 地址，供下面的私有绑定窗口使用。</p>
+<p>串口出现 <code>ACTIVATION_PENDING</code> 后，在自己电脑的 PowerShell 中运行工程的 <code>private-binding.ps1</code>。脚本会交互询问本板实际 MAC 与同一私有配置中的 UUID v4，随后通过系统信任库连接官方 OTA。弹窗出现一次性号码后，登录自己的小智控制台，按提示给设备绑定账号。临时号码和服务端凭据无需放进源码。<a class="link" href="https://xiaozhi.me/"  target="_blank" rel="noopener"
+    >小智控制台</a></p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nb">Set-Location</span> <span class="n">E:</span><span class="p">\</span><span class="n">Code</span><span class="p">\</span><span class="n">BK7258_demo</span>
+</span></span><span class="line"><span class="cl"><span class="p">.\</span><span class="n">xiaozhi_client</span><span class="p">\</span><span class="nb">private-binding</span><span class="p">.</span><span class="py">ps1</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>也可以只在自己的 <code>xiaozhi_config.local.h</code> 中将 <code>XZ_SHOW_BINDING_CODE</code> 设为 <code>1</code>，重新构建并写入私有固件。每次上电，设备第一次从服务端收到有效六位绑定码时，会在自己的串口打印一条以 <code>XZ_PRIVATE_BIND_CODE=</code> 开头的消息。该行只供设备所有者绑定，分享日志时应遮盖号码。</p>
+<p>板端在约五分钟的窗口内每十秒重新查询一次。如果 OTA 返回 challenge，它还会用同一设备身份发 <code>/activate</code> 请求。已绑定的设备从新的 OTA 响应继续协商。这个窗口结束后，可重新启动示例继续。</p>
+<h3 id="从等待绑定到第一次成功握手">从等待绑定到第一次成功握手
+</h3><p>首次约 240 秒的记录中，配置服务 11 次返回 <code>OTA response status=200</code>，设备 11 次报告 <code>ACTIVATION_PENDING</code>，其中还能数到 10 条 <code>activation request not accepted; waiting for updated OTA configuration</code>。配置接口的 HTTP 200 说明它正常回应了查询。早期这些激活警告行没有给出 HTTP 状态码，单看告警无法推断是认证失败、服务拒绝的具体原因或状态码。</p>
+<p>另一份连续记录覆盖了实际绑定过程。用户在自己的小智控制台完成操作后，串口首次明确打印 <code>activation response status=200</code>。设备随后再次请求 OTA，用下发的连接参数登录 MQTT，收到 <code>MQTT CONNACK accepted</code>。</p>
+<p>最后的两行分别报告 <code>MQTT server hello verified, signaling session closed</code> 和 <code>probe finished result=0</code>。设备在校验服务端会话信息后发出 goodbye 并断开 MQTT。此过程没有传输语音，验证时控制台的“最近对话”显示“无”，符合本例的执行范围。</p>
+<h2 id="串口怎样判断连到了哪一层">串口怎样判断连到了哪一层
+</h2><p>连接 UART0，设为 115200、8 位数据、无校验、1 位停止、无流控。表中消息是按源码整理的判读依据。</p>
+<div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>串口中的内容</th>
+          <th>到达的阶段</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td><code>CONFIG_REQUIRED</code></td>
+          <td>公共构建没有 SSID，检查私有头的文件名、搜索目录和 CMake 缓存。</td>
+      </tr>
+      <tr>
+          <td><code>WIFI_READY: DHCP address assigned</code></td>
+          <td>STA 已获得 IPv4 地址，下一步是检查 DNS、授时及 TLS。</td>
+      </tr>
+      <tr>
+          <td><code>NTP clock timeout</code></td>
+          <td>网络未提供可用 UTC，检查 UDP/123 和 DNS。时钟就绪后才能检查服务器证书有效期。</td>
+      </tr>
+      <tr>
+          <td><code>TLS connect/validation failed</code></td>
+          <td>TCP 建连或 TLS 校验失败。先检查服务端口、DNS、证书域名、UTC 时间和根证书。</td>
+      </tr>
+      <tr>
+          <td><code>OTA response status=200</code></td>
+          <td>官方或自建 OTA 已响应。继续看绑定结果和选中的传输。</td>
+      </tr>
+      <tr>
+          <td><code>ACTIVATION_PENDING</code></td>
+          <td>需要用户绑定小智账号。</td>
+      </tr>
+      <tr>
+          <td><code>MQTT CONNACK accepted</code></td>
+          <td>Broker 接受了服务端下发的凭据，设备随后发 hello。</td>
+      </tr>
+      <tr>
+          <td><code>MQTT server hello verified</code></td>
+          <td>收到包含会话 ID、UDP 端点及密钥参数的有效小智回复，并已走到关闭信令会话的阶段。</td>
+      </tr>
+      <tr>
+          <td><code>SERVER_HELLO transport=websocket</code></td>
+          <td>WSS 升级成功，客户端发出小智 hello，并收到 <code>type=hello</code>、<code>transport=websocket</code> 的服务端 JSON。</td>
+      </tr>
+  </tbody>
+</table></div>
+<p>自建小智服务时，可在自己的 TLS 反向代理后部署兼容服务，把 <code>XZ_DIRECT_WSS</code> 设为分配的 <code>wss://域名[:端口]/xiaozhi/v1/</code>，再按该部署填写 <code>XZ_DIRECT_TOKEN</code>。直接 WSS 配置会跳过 OTA 并固定使用小智 WebSocket v1。需要区分多台设备时，给每台板保留各自的 UUID。<a class="link" href="https://github.com/xinnan-tech/xiaozhi-esp32-server"  target="_blank" rel="noopener"
+    >兼容的开源服务端</a></p>
+<h2 id="ap-与-cp-的入口">AP 与 CP 的入口
+</h2><h3 id="ap">AP
+</h3><div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">  1
+</span><span class="lnt">  2
+</span><span class="lnt">  3
+</span><span class="lnt">  4
+</span><span class="lnt">  5
+</span><span class="lnt">  6
+</span><span class="lnt">  7
+</span><span class="lnt">  8
+</span><span class="lnt">  9
+</span><span class="lnt"> 10
+</span><span class="lnt"> 11
+</span><span class="lnt"> 12
+</span><span class="lnt"> 13
+</span><span class="lnt"> 14
+</span><span class="lnt"> 15
+</span><span class="lnt"> 16
+</span><span class="lnt"> 17
+</span><span class="lnt"> 18
+</span><span class="lnt"> 19
+</span><span class="lnt"> 20
+</span><span class="lnt"> 21
+</span><span class="lnt"> 22
+</span><span class="lnt"> 23
+</span><span class="lnt"> 24
+</span><span class="lnt"> 25
+</span><span class="lnt"> 26
+</span><span class="lnt"> 27
+</span><span class="lnt"> 28
+</span><span class="lnt"> 29
+</span><span class="lnt"> 30
+</span><span class="lnt"> 31
+</span><span class="lnt"> 32
+</span><span class="lnt"> 33
+</span><span class="lnt"> 34
+</span><span class="lnt"> 35
+</span><span class="lnt"> 36
+</span><span class="lnt"> 37
+</span><span class="lnt"> 38
+</span><span class="lnt"> 39
+</span><span class="lnt"> 40
+</span><span class="lnt"> 41
+</span><span class="lnt"> 42
+</span><span class="lnt"> 43
+</span><span class="lnt"> 44
+</span><span class="lnt"> 45
+</span><span class="lnt"> 46
+</span><span class="lnt"> 47
+</span><span class="lnt"> 48
+</span><span class="lnt"> 49
+</span><span class="lnt"> 50
+</span><span class="lnt"> 51
+</span><span class="lnt"> 52
+</span><span class="lnt"> 53
+</span><span class="lnt"> 54
+</span><span class="lnt"> 55
+</span><span class="lnt"> 56
+</span><span class="lnt"> 57
+</span><span class="lnt"> 58
+</span><span class="lnt"> 59
+</span><span class="lnt"> 60
+</span><span class="lnt"> 61
+</span><span class="lnt"> 62
+</span><span class="lnt"> 63
+</span><span class="lnt"> 64
+</span><span class="lnt"> 65
+</span><span class="lnt"> 66
+</span><span class="lnt"> 67
+</span><span class="lnt"> 68
+</span><span class="lnt"> 69
+</span><span class="lnt"> 70
+</span><span class="lnt"> 71
+</span><span class="lnt"> 72
+</span><span class="lnt"> 73
+</span><span class="lnt"> 74
+</span><span class="lnt"> 75
+</span><span class="lnt"> 76
+</span><span class="lnt"> 77
+</span><span class="lnt"> 78
+</span><span class="lnt"> 79
+</span><span class="lnt"> 80
+</span><span class="lnt"> 81
+</span><span class="lnt"> 82
+</span><span class="lnt"> 83
+</span><span class="lnt"> 84
+</span><span class="lnt"> 85
+</span><span class="lnt"> 86
+</span><span class="lnt"> 87
+</span><span class="lnt"> 88
+</span><span class="lnt"> 89
+</span><span class="lnt"> 90
+</span><span class="lnt"> 91
+</span><span class="lnt"> 92
+</span><span class="lnt"> 93
+</span><span class="lnt"> 94
+</span><span class="lnt"> 95
+</span><span class="lnt"> 96
+</span><span class="lnt"> 97
+</span><span class="lnt"> 98
+</span><span class="lnt"> 99
+</span><span class="lnt">100
+</span><span class="lnt">101
+</span><span class="lnt">102
+</span><span class="lnt">103
+</span><span class="lnt">104
+</span><span class="lnt">105
+</span><span class="lnt">106
+</span><span class="lnt">107
+</span><span class="lnt">108
+</span><span class="lnt">109
+</span><span class="lnt">110
+</span><span class="lnt">111
+</span><span class="lnt">112
+</span><span class="lnt">113
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;bk_private/bk_init.h&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;bk_ef.h&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;xz_protocol.h&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;xz_settings.h&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;components/app_time_intf.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;components/log.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;components/netif.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;driver/trng.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;modules/wifi.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;os/os.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;ctype.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;stdio.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;string.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>
+</span></span><span class="line"><span class="cl"><span class="cp">#define TAG &#34;xiaozhi&#34;
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">int</span> <span class="nf">valid_uuid</span><span class="p">(</span><span class="k">const</span> <span class="kt">char</span> <span class="o">*</span><span class="n">s</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="nf">strlen</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">36</span> <span class="o">||</span> <span class="n">s</span><span class="p">[</span><span class="mi">14</span><span class="p">]</span> <span class="o">!=</span> <span class="sc">&#39;4&#39;</span> <span class="o">||</span> <span class="o">!</span><span class="nf">strchr</span><span class="p">(</span><span class="s">&#34;89abAB&#34;</span><span class="p">,</span> <span class="n">s</span><span class="p">[</span><span class="mi">19</span><span class="p">]))</span> <span class="k">return</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">36</span><span class="p">;</span> <span class="o">++</span><span class="n">i</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="n">i</span> <span class="o">==</span> <span class="mi">8</span> <span class="o">||</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">13</span> <span class="o">||</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">18</span> <span class="o">||</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">23</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="k">if</span> <span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">!=</span> <span class="sc">&#39;-&#39;</span><span class="p">)</span> <span class="k">return</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span> <span class="k">else</span> <span class="k">if</span> <span class="p">(</span><span class="o">!</span><span class="nf">isxdigit</span><span class="p">((</span><span class="kt">unsigned</span> <span class="kt">char</span><span class="p">)</span><span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span> <span class="k">return</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="mi">1</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">int</span> <span class="nf">client_uuid</span><span class="p">(</span><span class="kt">char</span> <span class="n">uuid</span><span class="p">[</span><span class="mi">37</span><span class="p">])</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">XZ_CLIENT_UUID</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="o">!</span><span class="nf">valid_uuid</span><span class="p">(</span><span class="n">XZ_CLIENT_UUID</span><span class="p">))</span> <span class="k">return</span> <span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">memcpy</span><span class="p">(</span><span class="n">uuid</span><span class="p">,</span> <span class="n">XZ_CLIENT_UUID</span><span class="p">,</span> <span class="mi">37</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">const</span> <span class="kt">char</span> <span class="o">*</span><span class="n">key</span> <span class="o">=</span> <span class="s">&#34;xz_client_uuid&#34;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">int</span> <span class="n">stored</span> <span class="o">=</span> <span class="nf">bk_get_env_enhance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">uuid</span><span class="p">,</span> <span class="mi">37</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">stored</span> <span class="o">==</span> <span class="mi">37</span> <span class="o">&amp;&amp;</span> <span class="n">uuid</span><span class="p">[</span><span class="mi">36</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span> <span class="o">&amp;&amp;</span> <span class="nf">valid_uuid</span><span class="p">(</span><span class="n">uuid</span><span class="p">))</span> <span class="k">return</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">unsigned</span> <span class="kt">char</span> <span class="n">raw</span><span class="p">[</span><span class="mi">16</span><span class="p">];</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="nf">bk_fill_rand</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="k">sizeof</span><span class="p">(</span><span class="n">raw</span><span class="p">)))</span> <span class="k">return</span> <span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">raw</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span> <span class="o">&amp;</span> <span class="mh">0x0f</span><span class="p">)</span> <span class="o">|</span> <span class="mh">0x40</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">raw</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">raw</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span> <span class="o">&amp;</span> <span class="mh">0x3f</span><span class="p">)</span> <span class="o">|</span> <span class="mh">0x80</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">snprintf</span><span class="p">(</span><span class="n">uuid</span><span class="p">,</span> <span class="mi">37</span><span class="p">,</span> <span class="s">&#34;%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">             <span class="n">raw</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">6</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">7</span><span class="p">],</span>
+</span></span><span class="line"><span class="cl">             <span class="n">raw</span><span class="p">[</span><span class="mi">8</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">9</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">10</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">11</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">12</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">13</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">14</span><span class="p">],</span> <span class="n">raw</span><span class="p">[</span><span class="mi">15</span><span class="p">]);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="nf">bk_set_env_enhance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">uuid</span><span class="p">,</span> <span class="mi">37</span><span class="p">)</span> <span class="o">==</span> <span class="n">EF_NO_ERR</span> <span class="o">?</span> <span class="mi">0</span> <span class="o">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">int</span> <span class="nf">wait_for_network</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">wifi_sta_config_t</span> <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">size_t</span> <span class="n">ssid</span> <span class="o">=</span> <span class="nf">strlen</span><span class="p">(</span><span class="n">XZ_WIFI_SSID</span><span class="p">),</span> <span class="n">password</span> <span class="o">=</span> <span class="nf">strlen</span><span class="p">(</span><span class="n">XZ_WIFI_PASSWORD</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="o">!</span><span class="n">ssid</span> <span class="o">||</span> <span class="n">ssid</span> <span class="o">&gt;=</span> <span class="k">sizeof</span><span class="p">(</span><span class="n">config</span><span class="p">.</span><span class="n">ssid</span><span class="p">)</span> <span class="o">||</span> <span class="n">password</span> <span class="o">&gt;=</span> <span class="k">sizeof</span><span class="p">(</span><span class="n">config</span><span class="p">.</span><span class="n">password</span><span class="p">))</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGW</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;CONFIG_REQUIRED: set private Wi-Fi configuration</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">memcpy</span><span class="p">(</span><span class="n">config</span><span class="p">.</span><span class="n">ssid</span><span class="p">,</span> <span class="n">XZ_WIFI_SSID</span><span class="p">,</span> <span class="n">ssid</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">memcpy</span><span class="p">(</span><span class="n">config</span><span class="p">.</span><span class="n">password</span><span class="p">,</span> <span class="n">XZ_WIFI_PASSWORD</span><span class="p">,</span> <span class="n">password</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="nf">bk_wifi_sta_set_config</span><span class="p">(</span><span class="o">&amp;</span><span class="n">config</span><span class="p">)</span> <span class="o">!=</span> <span class="n">BK_OK</span> <span class="o">||</span> <span class="nf">bk_wifi_sta_start</span><span class="p">()</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="k">return</span> <span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">90</span><span class="p">;</span> <span class="o">++</span><span class="n">i</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="kt">netif_ip4_config_t</span> <span class="n">ip</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="nf">bk_netif_get_ip4_config</span><span class="p">(</span><span class="n">NETIF_IF_STA</span><span class="p">,</span> <span class="o">&amp;</span><span class="n">ip</span><span class="p">)</span> <span class="o">==</span> <span class="n">BK_OK</span> <span class="o">&amp;&amp;</span> <span class="n">ip</span><span class="p">.</span><span class="n">ip</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&amp;&amp;</span> <span class="nf">strcmp</span><span class="p">(</span><span class="n">ip</span><span class="p">.</span><span class="n">ip</span><span class="p">,</span> <span class="s">&#34;0.0.0.0&#34;</span><span class="p">))</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="nf">BK_LOGI</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;WIFI_READY: DHCP address assigned</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">            <span class="k">return</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">rtos_delay_milliseconds</span><span class="p">(</span><span class="mi">500</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;STA/DHCP timeout</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="o">-</span><span class="mi">1</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">void</span> <span class="nf">run_client</span><span class="p">(</span><span class="kt">beken_thread_arg_t</span> <span class="n">unused</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">unused</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">app_time_timezone_set</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="nf">wait_for_network</span><span class="p">())</span> <span class="k">goto</span> <span class="n">done</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">user_datetime_t</span> <span class="n">utc</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">90</span><span class="p">;</span> <span class="o">++</span><span class="n">i</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="o">!</span><span class="nf">app_time_datetime_get</span><span class="p">(</span><span class="o">&amp;</span><span class="n">utc</span><span class="p">)</span> <span class="o">&amp;&amp;</span> <span class="n">utc</span><span class="p">.</span><span class="n">year</span> <span class="o">&gt;=</span> <span class="mi">2024</span><span class="p">)</span> <span class="k">break</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">rtos_delay_milliseconds</span><span class="p">(</span><span class="mi">1000</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">utc</span><span class="p">.</span><span class="n">year</span> <span class="o">&lt;</span> <span class="mi">2024</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;NTP clock timeout; check UDP/123 and DNS</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">goto</span> <span class="n">done</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">uint8_t</span> <span class="n">mac</span><span class="p">[</span><span class="mi">6</span><span class="p">];</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">char</span> <span class="n">mac_text</span><span class="p">[</span><span class="mi">18</span><span class="p">],</span> <span class="n">uuid</span><span class="p">[</span><span class="mi">37</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="nf">bk_wifi_sta_get_mac</span><span class="p">(</span><span class="n">mac</span><span class="p">)</span> <span class="o">!=</span> <span class="n">BK_OK</span> <span class="o">||</span> <span class="nf">client_uuid</span><span class="p">(</span><span class="n">uuid</span><span class="p">))</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;device identity initialization failed</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">goto</span> <span class="n">done</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">snprintf</span><span class="p">(</span><span class="n">mac_text</span><span class="p">,</span> <span class="k">sizeof</span><span class="p">(</span><span class="n">mac_text</span><span class="p">),</span> <span class="s">&#34;%02x:%02x:%02x:%02x:%02x:%02x&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">             <span class="n">mac</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">mac</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">mac</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">mac</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">mac</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">mac</span><span class="p">[</span><span class="mi">5</span><span class="p">]);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">30</span><span class="p">;</span> <span class="o">++</span><span class="n">i</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="kt">int</span> <span class="n">rc</span> <span class="o">=</span> <span class="nf">xz_probe</span><span class="p">(</span><span class="n">mac_text</span><span class="p">,</span> <span class="n">uuid</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="n">rc</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="nf">BK_LOGI</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;probe finished result=%d</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">rc</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">            <span class="k">break</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">rtos_delay_milliseconds</span><span class="p">(</span><span class="mi">10000</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="nl">done</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">rtos_delete_thread</span><span class="p">(</span><span class="nb">NULL</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">bk_err_t</span> <span class="n">err</span> <span class="o">=</span> <span class="nf">bk_init</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="k">return</span> <span class="n">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">beken_thread_t</span> <span class="n">task</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">err</span> <span class="o">=</span> <span class="nf">rtos_create_thread</span><span class="p">(</span><span class="o">&amp;</span><span class="n">task</span><span class="p">,</span> <span class="n">BEKEN_APPLICATION_PRIORITY</span><span class="p">,</span> <span class="s">&#34;xiaozhi&#34;</span><span class="p">,</span> <span class="n">run_client</span><span class="p">,</span> <span class="mi">16384</span><span class="p">,</span> <span class="nb">NULL</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;client task creation failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><h3 id="cp">CP
+</h3><div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt"> 1
+</span><span class="lnt"> 2
+</span><span class="lnt"> 3
+</span><span class="lnt"> 4
+</span><span class="lnt"> 5
+</span><span class="lnt"> 6
+</span><span class="lnt"> 7
+</span><span class="lnt"> 8
+</span><span class="lnt"> 9
+</span><span class="lnt">10
+</span><span class="lnt">11
+</span><span class="lnt">12
+</span><span class="lnt">13
+</span><span class="lnt">14
+</span><span class="lnt">15
+</span><span class="lnt">16
+</span><span class="lnt">17
+</span><span class="lnt">18
+</span><span class="lnt">19
+</span><span class="lnt">20
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;bk_private/bk_init.h&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;components/log.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;driver/pwr_clk.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;os/os.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>
+</span></span><span class="line"><span class="cl"><span class="k">extern</span> <span class="kt">void</span> <span class="nf">rtos_set_user_app_entry</span><span class="p">(</span><span class="kt">beken_thread_function_t</span> <span class="n">entry</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">void</span> <span class="nf">start_application_processor</span><span class="p">(</span><span class="kt">beken_thread_arg_t</span> <span class="n">arg</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">arg</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOGI</span><span class="p">(</span><span class="s">&#34;xiaozhi_client&#34;</span><span class="p">,</span> <span class="s">&#34;READY: BK7258 CP startup</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOG_ON_ERR</span><span class="p">(</span><span class="nf">bk_pm_module_vote_boot_cp1_ctrl</span><span class="p">(</span><span class="n">PM_BOOT_CP1_MODULE_NAME_APP</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                                                  <span class="n">PM_POWER_MODULE_STATE_ON</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">rtos_set_user_app_entry</span><span class="p">(</span><span class="n">start_application_processor</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="nf">bk_init</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><h2 id="源码与相关篇目">源码与相关篇目
+</h2><p><a class="link" href="/downloads/bk7258/bk7258-windows-demos.zip" >下载五个工程的完整源码 ZIP</a>。源码包 SHA-256 为 <code>2bbcb691ee9a178bfa7da3c6ff0721109dbbf990378f2cc62d2b5a473e399086</code>。</p>
+<p>小智工程还可分模块阅读完整源码。</p>
+<ul>
+<li>双镜像入口　<a class="link" href="/downloads/bk7258/modules/ap-ap_main.c.txt" >ap/ap_main.c</a> · <a class="link" href="/downloads/bk7258/modules/cp-cp_main.c.txt" >cp/cp_main.c</a></li>
+<li>TLS 与根证书　<a class="link" href="/downloads/bk7258/modules/ap-xz_tls.c.txt" >ap/xz_tls.c</a> · <a class="link" href="/downloads/bk7258/modules/ap-xz_tls.h.txt" >ap/xz_tls.h</a> · <a class="link" href="/downloads/bk7258/modules/ap-public_roots.inc.txt" >ap/public_roots.inc</a></li>
+<li>HTTP 与 OTA/WSS 协议　<a class="link" href="/downloads/bk7258/modules/ap-xz_http.c.txt" >ap/xz_http.c</a> · <a class="link" href="/downloads/bk7258/modules/ap-xz_http.h.txt" >ap/xz_http.h</a> · <a class="link" href="/downloads/bk7258/modules/ap-xz_protocol.c.txt" >ap/xz_protocol.c</a> · <a class="link" href="/downloads/bk7258/modules/ap-xz_protocol.h.txt" >ap/xz_protocol.h</a></li>
+<li>MQTT 会话　<a class="link" href="/downloads/bk7258/modules/ap-mqtt_probe.c.txt" >ap/mqtt_probe.c</a> · <a class="link" href="/downloads/bk7258/modules/ap-mqtt_probe.h.txt" >ap/mqtt_probe.h</a></li>
+<li>构建与私有配置　<a class="link" href="/downloads/bk7258/modules/ap-CMakeLists.txt.txt" >ap/CMakeLists.txt</a> · <a class="link" href="/downloads/bk7258/modules/ap-xz_settings.h.txt" >ap/xz_settings.h</a> · <a class="link" href="/downloads/bk7258/modules/ap-xiaozhi_config.example.h.txt" >ap/xiaozhi_config.example.h</a> · <a class="link" href="/downloads/bk7258/modules/private-binding.ps1.txt" >private-binding.ps1</a></li>
+</ul>
+<p>系列其他篇目：<a class="link" href="/p/bk7258-windows-native/" >在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件</a> · <a class="link" href="/p/bk7258-serial-heartbeat/" >用串口心跳确认 CP 和 AP 均已启动</a> · <a class="link" href="/p/bk7258-rtos-queue/" >用 RTOS 队列在两个线程之间传递消息</a> · <a class="link" href="/p/bk7258-wifi-scan/" >扫描周围热点，读取信道与 RSSI</a> · <a class="link" href="/p/bk7258-softap/" >创建开放热点并查询 SoftAP 状态</a>。</p>
+<h2 id="本次实板验证">本次实板验证
+</h2><p>开发板在首次采集期间连上 Wi-Fi，11 次 OTA 查询返回 HTTP 200 和等待绑定状态。第二份连续 UART 记录中，绑定激活接口返回 HTTP 200；随后 OTA 配置查询返回 HTTP 200，MQTT broker 接受 CONNECT。设备验证服务器 hello 后关闭信令会话，程序报告 result=0。</p>
+<p>验证时间为 2026-12-02T01:48:27.765+08:00，板卡为 立创·实战派 BK7258，串口为 <code>COM10</code>。本次所用 <code>all-app.bin</code> 共 2,263,136 字节，SHA-256 为 <code>6125b42d2f26ead23f06e9853024be0dc712cfa4350492c4dfcae363c957cc9a</code>。</p>
+<p><a class="link" href="/downloads/bk7258/logs/xiaozhi_client-uart.txt" >下载完整实板串口日志，已脱敏</a> · <a class="link" href="/downloads/bk7258/logs/xiaozhi_client-build.txt" >下载完整编译日志，已脱敏</a> · <a class="link" href="/downloads/bk7258/logs/xiaozhi_client-flash.txt" >下载完整烧录日志</a> · <a class="link" href="/downloads/bk7258/logs/xiaozhi_client-host-events.txt" >下载主机操作时间记录</a> · <a class="link" href="/downloads/bk7258/logs/xiaozhi_client-before-binding-uart.txt" >下载首次等待绑定时的完整串口记录</a> · <a class="link" href="/downloads/bk7258/logs/xiaozhi_client-bound-reboot-uart.txt" >下载已绑定后重启的完整串口记录</a> · <a class="link" href="/downloads/bk7258/logs/xiaozhi_client-bound-reboot-build.txt" >下载同一私有镜像的复编日志</a> · <a class="link" href="/downloads/bk7258/logs/xiaozhi_client-bound-reboot-flash.txt" >下载重启复测时的烧录日志</a> · <a class="link" href="/downloads/bk7258/logs/xiaozhi_client-bound-reboot-host-events.txt" >下载重启复测时的主机时间记录</a></p>
+<p>下面逐行摘自主记录。</p>
+<pre><code>ap0:xiaozhi:I(253915):OTA response status=200
+ap1:xiaozhi:W(253921):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:I(804):WIFI_READY: DHCP address assigned
+ap1:xiaozhi:I(201812):activation response status=200
+ap1:xz_mqtt:I(213486):MQTT CONNACK accepted
+ap0:xz_mqtt:I(213702):MQTT server hello verified, signaling session closed
+ap0:xiaozhi:I(213702):probe finished result=0</code></pre>
+<details><summary>展开本次完整串口日志（已脱敏）</summary>
+<pre><code>ap0:xiaozhi:I(253915):OTA response status=200
+ap1:xiaozhi:W(253921):ACTIVATION_PENDING (use your private binding console)
+reboot
+
+[串口残片]ef:I(6):ENV start address is 0x007FA000, size is 8192 bytes.
+ef:I(8):EasyFlash V4.1.0 is initialize success.
+I(11):driver_init: psram init ok
+sensor:W(11):uncali sdmadc value:[个体校准值]
+rwnx_cal_set_rfconfig(0x102) phy on; rf off
+cal:W(19):temp in otp is:[个体校准值]
+cal:E(115):load polar tab magic code error 0xffffffff
+xtal_cali:[个体校准值]
+cal:I(115):idx:[个体校准值],r:[个体校准值],xtal:[个体校准值],pwr_gain:[个体校准值]
+wifi:I(116):wifi inited(1) ret(0)
+[组件]:I(119):READY: BK7258 CP startup
+ap1:ef:I(0):ENV start address is 0x007FC000, size is 8192 bytes.
+ap0:ef:I(177):EasyFlash V4.1.0 is initialize success.
+ap1:WDRV:W(187):wdrv_tx_cmd_buffer_init, addr[0]=0x28011d88, pattern_addr=0x28011d84
+ap1:WDRV:W(187):wdrv_tx_cmd_buffer_init, addr[1]=0x280120a8, pattern_addr=0x280120a4
+ap1:WDRV:W(187):wdrv_tx_cmd_buffer_init, addr[2]=0x280123c8, pattern_addr=0x280123c4
+
+$wakeup
+bluetoot:W(318):bk_bluetooth_init bluetooth already initialised
+wakeup
+wifi:I(407):fast_connect
+wifid:I(416):mm_add_if_req: vif_idx=0, type=0, p2p=0, status=0
+wpa:I(423):State: DISCONNECTED -&gt; INACTIVE
+wpa:I(424):State: INACTIVE -&gt; DISCONNECTED
+wpa:I(425):update psk, scan pending 0
+wpa:I(425):State: DISCONNECTED -&gt; INACTIVE
+wpa:I(426):Setting scan request: 0.000000 sec
+wpa:I(427):State: INACTIVE -&gt; SCANNING
+wifid:I(428):[KW:]scanu_start_req:src_id=15,vif=0,dur=0,chan_cnt=1,ssid=[网络筛选信息],bssid=[BSSID]
+wifid:I(429):[KW:]ssid=[私有网络]
+wifid:I(429):[KW:]scanu_start_req:chan_idx=6
+os:I(436):psram:0x60700000,size:131072
+wifid:I(472):chan_unregister_once_req: VIF0,type=11
+wifid:I(473):[KW:]scanu_confirm:status=0,req_type=0,upload_cnt=2,recv_cnt=3,time=44301us,result=1,rfcli=0
+wpa:I(474):Scan completed in 0.043000 seconds
+hitf:I(474):get scan result:1
+wpa:I(476):State: SCANNING -&gt; ASSOCIATING
+wifid:I(477):[KW:]conn [连接参数],bssid:[BSSID],ssid:[私有网络]
+wifid:I(478):chan_ctxt_add: CTXT0,freq2437MHz,bw20MHz,pwr23dBm
+wifid:I(478):chan_reg_fix:VIF0,CTXT0,type3,ctxt_s0,nb_vif0
+wifid:I(479):mm_sta_add:vif 0,sta 0,status 0
+wifid:I(522):[KW:]auth_send:[连接参数]
+wifid:I(531):[KW:]sm_auth_handler:[连接参数] status code=0 tx status=0x80800000
+wifid:I(531):[KW:]assoc_req_send:[连接参数] seq_num=5
+wifid:I(595):[KW:]assoc_rsp:[连接参数]
+wifid:I(595):[KW:]mm_set_vif_state,vif=0,vif_type=0,is_active=1, aid=0xa,rssi=-47
+wpa:I(596):State: ASSOCIATING -&gt; ASSOCIATED
+wpa:I(609):State: ASSOCIATED -&gt; 4WAY_HANDSHAKE
+wpa:I(610):WPA: [密钥协商参数]
+wpa:I(625):State: 4WAY_HANDSHAKE -&gt; 4WAY_HANDSHAKE
+hitf:I(628):add CCMP
+wpa:I(628):State: 4WAY_HANDSHAKE -&gt; GROUP_HANDSHAKE
+hitf:I(629):add CCMP
+wpa:I(629):State: GROUP_HANDSHAKE -&gt; COMPLETED
+ap0:cli:W(506):BK STA connected [私有网络]
+lwip:I(636):sta ip start
+lwip:I(664):[KW:]sta:DHCP_ACK received
+wifid:I(665):[KW:]me dhcp done vif:0
+ap0:lwip:I(544):sta ip start
+ap1:cli:W(545):BK STA got ip [局域网地址]
+ap0:xiaozhi:I(804):WIFI_READY: DHCP address assigned
+lwip:E(2013):ipv6_addr[0]: [IPv6 地址]
+CIF:I(2014):IPv6 DNS server 0: [IPv6 地址]
+CIF:I(2014):IPv6 gateway: [IPv6 地址]
+ap0:xiaozhi:I(2798):OTA response status=200
+ap0:xiaozhi:W(2805):ACTIVATION_PENDING (use your private binding console)
+lwip:E(3012):ipv6_addr[1]: [IPv6 地址]
+lwip:E(3013):ipv6_type[1] :0x6
+lwip:E(3013):ipv6_state[1] :0x30
+CIF:I(3013):IPv6 DNS server 0: [IPv6 地址]
+CIF:I(3013):IPv6 gateway: [IPv6 地址]
+ap0:xiaozhi:W(13430):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(24291):OTA response status=200
+ap1:xiaozhi:W(24298):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(34918):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(45598):OTA response status=200
+ap0:xiaozhi:W(45605):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(56213):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(67104):OTA response status=200
+ap0:xiaozhi:W(67111):ACTIVATION_PENDING (use your private binding console)
+ap1:xiaozhi:W(77734):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(88400):OTA response status=200
+ap0:xiaozhi:W(88408):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(101224):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(112375):OTA response status=200
+ap0:xiaozhi:W(112382):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(123207):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(134693):OTA response status=200
+ap0:xiaozhi:W(134700):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(145303):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(156153):OTA response status=200
+ap0:xiaozhi:W(156160):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(167013):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(177901):OTA response status=200
+ap1:xiaozhi:W(177909):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(188507):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(199560):OTA response status=200
+ap0:xiaozhi:W(199568):ACTIVATION_PENDING (use your private binding console)
+ap1:xiaozhi:I(201812):activation response status=200
+ap0:xiaozhi:I(212504):OTA response status=200
+ap1:xz_mqtt:I(213486):MQTT CONNACK accepted
+ap0:xz_mqtt:I(213702):MQTT server hello verified, signaling session closed
+ap0:xiaozhi:I(213702):probe finished result=0
+</code></pre>
+</details>
+<p>同一份私有固件还在已绑定状态下重新启动，第二次也收到服务端 hello 并正常结束会话。两个周期的时序分别保留在完整串口记录中。</p>
+<p>这份重启复测记录中共有 2 条 <code>probe finished result=0</code>，<code>ACTIVATION_PENDING</code> 出现 0 次。</p>
+<details><summary>展开已绑定后重启的完整串口日志（已脱敏）</summary>
+<pre><code>[串口残片]811):WIFI_READY: DHCP address assigned
+ap0:xiaozhi:I(1610):OTA response status=200
+lwip:E(2011):ipv6_addr[0]: [IPv6 地址]
+CIF:I(2012):IPv6 DNS server 0: [IPv6 地址]
+CIF:I(2012):IPv6 gateway: [IPv6 地址]
+ap0:xz_mqtt:I(2261):MQTT CONNACK accepted
+ap1:xz_mqtt:I(2385):MQTT server hello verified, signaling session closed
+ap1:xiaozhi:I(2386):probe finished result=0
+lwip:E(3011):ipv6_addr[1]: [IPv6 地址]
+lwip:E(3012):ipv6_type[1] :0x6
+lwip:E(3012):ipv6_state[1] :0x30
+CIF:I(3012):IPv6 DNS server 0: [IPv6 地址]
+CIF:I(3012):IPv6 gateway: [IPv6 地址]
+reboot
+
+[串口残片]ef:I(5):ENV start address is 0x007FA000, size is 8192 bytes.
+ef:I(7):EasyFlash V4.1.0 is initialize success.
+I(10):driver_init: psram init ok
+sensor:W(10):uncali sdmadc value:[个体校准值]
+rwnx_cal_set_rfconfig(0x102) phy on; rf off
+cal:W(19):temp in otp is:[个体校准值]
+cal:E(113):load polar tab magic code error 0xffffffff
+xtal_cali:[个体校准值]
+cal:I(113):idx:[个体校准值],r:[个体校准值],xtal:[个体校准值],pwr_gain:[个体校准值]
+wifi:I(114):wifi inited(1) ret(0)
+[组件]:I(117):READY: BK7258 CP startup
+ap1:ef:I(0):ENV start address is 0x007FC000, size is 8192 bytes.
+ap0:ef:I(178):EasyFlash V4.1.0 is initialize success.
+ap1:WDRV:W(193):wdrv_tx_cmd_buffer_init, addr[0]=0x28011d88, pattern_addr=0x28011d84
+ap1:WDRV:W(193):wdrv_tx_cmd_buffer_init, addr[1]=0x280120a8, pattern_addr=0x280120a4
+ap1:WDRV:W(194):wdrv_tx_cmd_buffer_init, addr[2]=0x280123c8, pattern_addr=0x280123c4
+
+$wakeup
+bluetoot:W(323):bk_bluetooth_init bluetooth already initialised
+wakeup
+wifi:I(413):fast_connect
+wifid:I(423):mm_add_if_req: vif_idx=0, type=0, p2p=0, status=0
+wpa:I(430):State: DISCONNECTED -&gt; INACTIVE
+wpa:I(431):State: INACTIVE -&gt; DISCONNECTED
+wpa:I(432):update psk, scan pending 0
+wpa:I(432):State: DISCONNECTED -&gt; INACTIVE
+wpa:I(434):Setting scan request: 0.000000 sec
+wpa:I(434):State: INACTIVE -&gt; SCANNING
+wifid:I(436):[KW:]scanu_start_req:src_id=15,vif=0,dur=0,chan_cnt=1,ssid=[网络筛选信息],bssid=[BSSID]
+wifid:I(436):[KW:]ssid=[私有网络]
+wifid:I(436):[KW:]scanu_start_req:chan_idx=6
+os:I(443):psram:0x60700000,size:131072
+wifid:I(478):chan_unregister_once_req: VIF0,type=11
+wifid:I(479):[KW:]scanu_confirm:status=0,req_type=0,upload_cnt=3,recv_cnt=3,time=44293us,result=1,rfcli=0
+wpa:I(480):Scan completed in 0.042000 seconds
+hitf:I(480):get scan result:1
+wpa:I(482):State: SCANNING -&gt; ASSOCIATING
+wifid:I(483):[KW:]conn [连接参数],bssid:[BSSID],ssid:[私有网络]
+wifid:I(484):chan_ctxt_add: CTXT0,freq2437MHz,bw20MHz,pwr23dBm
+wifid:I(484):chan_reg_fix:VIF0,CTXT0,type3,ctxt_s0,nb_vif0
+wifid:I(485):mm_sta_add:vif 0,sta 0,status 0
+wifid:I(527):[KW:]auth_send:[连接参数]
+wifid:I(534):[KW:]sm_auth_handler:[连接参数] status code=0 tx status=0x80800000
+wifid:I(534):[KW:]assoc_req_send:[连接参数] seq_num=5
+wifid:I(590):[KW:]assoc_rsp:[连接参数]
+wifid:I(590):[KW:]mm_set_vif_state,vif=0,vif_type=0,is_active=1, aid=0xc,rssi=-48
+wpa:I(591):State: ASSOCIATING -&gt; ASSOCIATED
+wpa:I(604):State: ASSOCIATED -&gt; 4WAY_HANDSHAKE
+wpa:I(604):WPA: [密钥协商参数]
+wpa:I(619):State: 4WAY_HANDSHAKE -&gt; 4WAY_HANDSHAKE
+hitf:I(622):add CCMP
+wpa:I(622):State: 4WAY_HANDSHAKE -&gt; GROUP_HANDSHAKE
+hitf:I(623):add CCMP
+wpa:I(623):State: GROUP_HANDSHAKE -&gt; COMPLETED
+ap0:cli:W(502):BK STA connected [私有网络]
+lwip:I(630):sta ip start
+lwip:I(662):[KW:]sta:DHCP_ACK received
+wifid:I(663):[KW:]me dhcp done vif:0
+ap0:lwip:I(545):sta ip start
+ap1:cli:W(545):BK STA got ip [局域网地址]
+ap0:xiaozhi:I(811):WIFI_READY: DHCP address assigned
+ap0:xiaozhi:I(1813):OTA response status=200
+lwip:E(2014):ipv6_addr[0]: [IPv6 地址]
+CIF:I(2014):IPv6 DNS server 0: [IPv6 地址]
+CIF:I(2016):IPv6 gateway: [IPv6 地址]
+ap0:xz_mqtt:I(2274):MQTT CONNACK accepted
+ap0:xz_mqtt:I(2399):MQTT server hello verified, signaling session closed
+ap0:xiaozhi:I(2400):probe finished result=0
+lwip:E(3012):ipv6_addr[1]: [IPv6 地址]
+lwip:E(3013):ipv6_type[1] :0x6
+lwip:E(3013):ipv6_state[1] :0x30
+CIF:I(3013):IPv6 DNS server 0: [IPv6 地址]
+CIF:I(3013):IPv6 gateway: [IPv6 地址]
+</code></pre>
+</details>
+
+</section>
+
+
+    <footer class="article-footer">
+    
+    <section class="article-tags">
+        
+            <a href="/tags/bk7258/">BK7258</a>
+        
+            <a href="/tags/armino/">Armino</a>
+        
+            <a href="/tags/windows/">Windows</a>
+        
+    </section>
+
+
+    <section class="article-lastmod">
+        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-clock" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15 15" />
+</svg>
+
+
+
+        <span>
+            最后更新于 Dec 02, 2026 01:54 &#43;0800
+        </span>
+    </section></footer>
+
+
+    
+</article>
+
+    
+
+    
+
+<aside class="related-content--wrapper">
+    <h2 class="section-title">相关文章</h2>
+    <div class="related-content">
+        <div class="flex article-list--tile">
+            
+                
+<article class="">
+    <a href="/p/bk7258-softap/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（五）创建开放热点并查询 SoftAP 状态</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-wifi-scan/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（四）扫描周围热点，读取信道与 RSSI</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-rtos-queue/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（三）用 RTOS 队列在两个线程之间传递消息</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-serial-heartbeat/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（二）用串口心跳确认 CP 和 AP 均已启动</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-windows-native/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（一）在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件</h2>
+        </div>
+    </a>
+</article>
+
+            
+        </div>
+    </div>
+</aside>
+
+     
+    
+        
+    <script src="https://utteranc.es/client.js" 
+        repo="ClingYang/ClingYang.github.io"
+        issue-term="pathname"
+        
+        label="💬comment"
+        
+        crossorigin="anonymous"
+        async
+        >
+</script>
+
+<style>
+    .utterances {
+        max-width: unset;
+    }
+</style>
+
+<script>
+    let utterancesLoaded = false;
+
+    function setUtterancesTheme(theme) {
+        let utterances = document.querySelector('.utterances iframe');
+        if (utterances) {
+            utterances.contentWindow.postMessage(
+                {
+                    type: 'set-theme',
+                    theme: `github-${theme}`
+                },
+                'https://utteranc.es'
+            );
+        }
+    }
+
+    addEventListener('message', event => {
+        if (event.origin !== 'https://utteranc.es') return;
+
+        
+        utterancesLoaded = true;
+        setUtterancesTheme(document.documentElement.dataset.scheme)
+    });
+
+    window.addEventListener('onColorSchemeChange', (e) => {
+        if (!utterancesLoaded) return;
+        setUtterancesTheme(e.detail)
+    })
+</script>
+
+
+    
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+            2020 - 
+        
+        2026 CLing
+    </section>
+    
+    <section class="powerby">
+        
+            世界是你们 <br/>
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="3.29.0">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+
+    
+<div class="pswp" tabindex="-1" role="dialog" aria-hidden="true">
+
+    
+    <div class="pswp__bg"></div>
+
+    
+    <div class="pswp__scroll-wrap">
+
+        
+        <div class="pswp__container">
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+        </div>
+
+        
+        <div class="pswp__ui pswp__ui--hidden">
+
+            <div class="pswp__top-bar">
+
+                
+
+                <div class="pswp__counter"></div>
+
+                <button class="pswp__button pswp__button--close" title="Close (Esc)"></button>
+
+                <button class="pswp__button pswp__button--share" title="Share"></button>
+
+                <button class="pswp__button pswp__button--fs" title="Toggle fullscreen"></button>
+
+                <button class="pswp__button pswp__button--zoom" title="Zoom in/out"></button>
+
+                
+                
+                <div class="pswp__preloader">
+                    <div class="pswp__preloader__icn">
+                        <div class="pswp__preloader__cut">
+                            <div class="pswp__preloader__donut"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pswp__share-modal pswp__share-modal--hidden pswp__single-tap">
+                <div class="pswp__share-tooltip"></div>
+            </div>
+
+            <button class="pswp__button pswp__button--arrow--left" title="Previous (arrow left)">
+            </button>
+
+            <button class="pswp__button pswp__button--arrow--right" title="Next (arrow right)">
+            </button>
+
+            <div class="pswp__caption">
+                <div class="pswp__caption__center"></div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div><script 
+                src="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe.min.js"integrity="sha256-ePwmChbbvXbsO02lbM3HoHbSHTHFAeChekF1xKJdleo="crossorigin="anonymous"
+                defer
+                >
+            </script><script 
+                src="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe-ui-default.min.js"integrity="sha256-UKkzOn/w1mBxRmLLGrSeyB4e1xbrp4xylgAWb3M42pU="crossorigin="anonymous"
+                defer
+                >
+            </script><link 
+                rel="stylesheet" 
+                href="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/default-skin/default-skin.min.css"crossorigin="anonymous"
+            ><link 
+                rel="stylesheet" 
+                href="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe.min.css"crossorigin="anonymous"
+            >
+
+            </main>
+        </div>
+        <script 
+                src="https://cdn.jsdelivr.net/npm/node-vibrant@3.1.6/dist/vibrant.min.js"integrity="sha256-awcR2jno4kI5X0zL8ex0vi2z&#43;KMkF24hUW8WePSA9HM="crossorigin="anonymous"
+                
+                >
+            </script><script type="text/javascript" src="/ts/main.1e9a3bafd846ced4c345d084b355fb8c7bae75701c338f8a1f8a82c780137826.js" defer></script>
+<script>
+    (function () {
+        const customFont = document.createElement('link');
+        customFont.href = "https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap";
+
+        customFont.type = "text/css";
+        customFont.rel = "stylesheet";
+
+        document.head.appendChild(customFont);
+    }());
+</script>
+<style>
+    #TableOfContents > ul, ol {
+        ul, ol {
+            display: none;
+        }
+        .open {
+            display: block;
+        }
+    }
+</style>
+
+<script>
+    function initTocHide() {
+        
+        let toc = document.querySelector(".widget--toc");
+        if (!toc) {
+            return;
+        }
+        
+        window.addEventListener('scroll', function() {
+            
+            let currentLi = document.querySelector(".active-class");
+            if (!currentLi) {
+                return
+            }
+            
+            let elementsByClassName = document.querySelectorAll(".open");
+            if (elementsByClassName.length > 0) {
+                elementsByClassName.forEach((ul) => {
+                    ul.classList.remove("open")
+                })
+            }
+            
+            if (currentLi.children.length > 1) {
+                currentLi.children[1].classList.add("open")
+            }
+            
+            let ul = currentLi.parentElement;
+            do {
+                ul.classList.add("open");
+                ul = ul.parentElement.parentElement
+            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
+        });
+    }
+    initTocHide()
+</script>
+
+    </body>
+</html>

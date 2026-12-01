@@ -10,7 +10,7 @@
 <meta property='og:description' content="在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件，附完整工程源码、构建记录和实板串口日志。">
 <meta property='og:url' content='https://clingyang.github.io/p/bk7258-windows-native/'>
 <meta property='og:site_name' content='CLing'>
-<meta property='og:type' content='article'><meta property='article:section' content='Post' /><meta property='article:tag' content='BK7258' /><meta property='article:tag' content='Armino' /><meta property='article:tag' content='Windows' /><meta property='article:published_time' content='2026-12-02T00:01:00&#43;08:00'/><meta property='article:modified_time' content='2026-12-02T01:44:07&#43;08:00'/>
+<meta property='og:type' content='article'><meta property='article:section' content='Post' /><meta property='article:tag' content='BK7258' /><meta property='article:tag' content='Armino' /><meta property='article:tag' content='Windows' /><meta property='article:published_time' content='2026-12-02T00:01:00&#43;08:00'/><meta property='article:modified_time' content='2026-12-02T01:54:41&#43;08:00'/>
 <meta name="twitter:title" content="BK7258 原生 Windows 开发（一）在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件">
 <meta name="twitter:description" content="在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件，附完整工程源码、构建记录和实板串口日志。">
     </head>
@@ -722,6 +722,12 @@
 </span><span class="lnt">10
 </span><span class="lnt">11
 </span><span class="lnt">12
+</span><span class="lnt">13
+</span><span class="lnt">14
+</span><span class="lnt">15
+</span><span class="lnt">16
+</span><span class="lnt">17
+</span><span class="lnt">18
 </span></code></pre></td>
 <td class="lntd">
 <pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nv">$tool</span> <span class="p">=</span> <span class="s1">&#39;D:\BK\tools\bk_loader\bk_loader.exe&#39;</span>
@@ -729,24 +735,31 @@
 </span></span><span class="line"><span class="cl"><span class="nv">$backup</span> <span class="p">=</span> <span class="nb">Join-Path</span> <span class="nv">$env:LOCALAPPDATA</span> <span class="p">(</span><span class="s1">&#39;BK7258-backup-&#39;</span> <span class="p">+</span> <span class="p">(</span><span class="nb">Get-Date</span> <span class="n">-Format</span> <span class="nb">yyyyMMdd-HHmmss</span><span class="p">))</span>
 </span></span><span class="line"><span class="cl"><span class="k">foreach</span> <span class="p">(</span><span class="nv">$run</span> <span class="k">in</span> <span class="s1">&#39;first&#39;</span><span class="p">,</span><span class="s1">&#39;second&#39;</span><span class="p">)</span> <span class="p">{</span>
 </span></span><span class="line"><span class="cl">    <span class="nv">$out</span> <span class="p">=</span> <span class="nb">New-Item</span> <span class="n">-ItemType</span> <span class="n">Directory</span> <span class="n">-Path</span> <span class="p">(</span><span class="nb">Join-Path</span> <span class="nv">$backup</span> <span class="nv">$run</span><span class="p">)</span> <span class="n">-Force</span>
-</span></span><span class="line"><span class="cl">    <span class="p">&amp;</span> <span class="nv">$tool</span> <span class="n">read</span> <span class="p">-</span><span class="n">-portnum</span> <span class="nv">$port</span> <span class="p">-</span><span class="n">-baudrate</span> <span class="mf">1000000</span> <span class="p">-</span><span class="n">-reset_type</span> <span class="mf">0</span> <span class="p">-</span><span class="n">-getbus_times</span> <span class="mf">30</span> <span class="p">-</span><span class="n">-chip_all</span> <span class="p">-</span><span class="n">-reboot</span> <span class="p">-</span><span class="n">-out_path</span> <span class="nv">$out</span><span class="p">.</span><span class="py">FullName</span>
+</span></span><span class="line"><span class="cl">    <span class="nv">$opts</span> <span class="p">=</span> <span class="vm">@</span><span class="p">(</span><span class="s1">&#39;read&#39;</span><span class="p">,</span><span class="s1">&#39;--portnum&#39;</span><span class="p">,</span><span class="nv">$port</span><span class="p">,</span><span class="s1">&#39;--baudrate&#39;</span><span class="p">,</span><span class="mf">1000000</span><span class="p">,</span><span class="s1">&#39;--reset_type&#39;</span><span class="p">,</span><span class="mf">0</span><span class="p">,</span><span class="s1">&#39;--getbus_times&#39;</span><span class="p">,</span><span class="mf">30</span><span class="p">,</span><span class="s1">&#39;--chip_all&#39;</span><span class="p">,</span><span class="s1">&#39;--out_path&#39;</span><span class="p">,</span><span class="nv">$out</span><span class="p">.</span><span class="n">FullName</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="nv">$run</span> <span class="o">-eq</span> <span class="s1">&#39;second&#39;</span><span class="p">)</span> <span class="p">{</span> <span class="nv">$opts</span> <span class="p">+=</span> <span class="s1">&#39;--reboot&#39;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="p">&amp;</span> <span class="nv">$tool</span> <span class="nv">@opts</span>
 </span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s2">&#34;BKFIL 读整片失败：</span><span class="nv">$run</span><span class="s2">&#34;</span> <span class="p">}</span>
 </span></span><span class="line"><span class="cl"><span class="p">}</span>
 </span></span><span class="line"><span class="cl"><span class="nv">$images</span> <span class="p">=</span> <span class="vm">@</span><span class="p">(</span><span class="nb">Get-ChildItem</span> <span class="n">-Path</span> <span class="nv">$backup</span> <span class="o">-File</span> <span class="n">-Recurse</span> <span class="n">-Filter</span> <span class="s1">&#39;*.bin&#39;</span><span class="p">)</span>
 </span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(</span><span class="nv">$images</span><span class="p">.</span><span class="py">Count</span> <span class="o">-ne</span> <span class="mf">2</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s1">&#39;未得到两份备份，请检查输出目录&#39;</span> <span class="p">}</span>
 </span></span><span class="line"><span class="cl"><span class="nv">$images</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">Length</span><span class="p">,</span><span class="n">FullName</span>
-</span></span><span class="line"><span class="cl"><span class="nv">$images</span> <span class="p">|</span> <span class="nb">Get-FileHash</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$hashes</span> <span class="p">=</span> <span class="vm">@</span><span class="p">(</span><span class="nv">$images</span> <span class="p">|</span> <span class="nb">Get-FileHash</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(</span><span class="nv">$images</span><span class="p">[</span><span class="mf">0</span><span class="p">].</span><span class="py">Length</span> <span class="o">-ne</span> <span class="mf">8388608</span> <span class="o">-or</span> <span class="nv">$images</span><span class="p">[</span><span class="mf">1</span><span class="p">].</span><span class="py">Length</span> <span class="o">-ne</span> <span class="nv">$images</span><span class="p">[</span><span class="mf">0</span><span class="p">].</span><span class="py">Length</span> <span class="o">-or</span> <span class="nv">$hashes</span><span class="p">[</span><span class="mf">0</span><span class="p">].</span><span class="py">Hash</span> <span class="o">-ne</span> <span class="nv">$hashes</span><span class="p">[</span><span class="mf">1</span><span class="p">].</span><span class="n">Hash</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">throw</span> <span class="s1">&#39;完整性检查失败，请保留原板现场&#39;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$hashes</span>
 </span></span></code></pre></td></tr></table>
 </div>
 </div><p>实板的两次读取各得到 <strong>8,388,608 字节</strong>，两份文件的 SHA-256 一致。烧录程序将心跳固件写入后，关闭工具占用的端口，以 115200、8N1 打开 UART0 并复位，观察下面这块板的连续计数。</p>
+<p>五个例程全部验收后，我们把最初的备份从地址 <code>0x0</code> 写回，再从 BootROM 读出整片 Flash。恢复后的 8,388,608 字节与测试前两份备份的 SHA-256 完全一致。这里核对的是包括应用、配置和射频存储区在内的整片内容。</p>
 <h2 id="源码与相关篇目">源码与相关篇目
 </h2><p><a class="link" href="/downloads/bk7258/bk7258-windows-demos.zip" >下载五个工程的完整源码 ZIP</a>。源码包 SHA-256 为 <code>2bbcb691ee9a178bfa7da3c6ff0721109dbbf990378f2cc62d2b5a473e399086</code>。</p>
-<p>系列其他篇目：<a class="link" href="/p/bk7258-serial-heartbeat/" >用串口心跳确认 CP 和 AP 均已启动</a> · <a class="link" href="/p/bk7258-rtos-queue/" >用 RTOS 队列在两个线程之间传递消息</a> · <a class="link" href="/p/bk7258-wifi-scan/" >扫描周围热点，读取信道与 RSSI</a> · <a class="link" href="/p/bk7258-softap/" >创建开放热点并查询 SoftAP 状态</a>。</p>
+<p>系列其他篇目：<a class="link" href="/p/bk7258-serial-heartbeat/" >用串口心跳确认 CP 和 AP 均已启动</a> · <a class="link" href="/p/bk7258-rtos-queue/" >用 RTOS 队列在两个线程之间传递消息</a> · <a class="link" href="/p/bk7258-wifi-scan/" >扫描周围热点，读取信道与 RSSI</a> · <a class="link" href="/p/bk7258-softap/" >创建开放热点并查询 SoftAP 状态</a> · <a class="link" href="/p/bk7258-xiaozhi/" >接入小智服务，验证应用层握手</a>。</p>
 <h2 id="本次实板验证">本次实板验证
 </h2><p>实板复位后，CP 和 AP 都打印了 READY。随后连续记录到 count=1 至 15，每条 elapsed_ms 都是 1000。</p>
 <p>验证时间为 2026-12-02T01:35:10.902+08:00，板卡为 立创·实战派 BK7258，串口为 <code>COM10</code>。本次所用 <code>all-app.bin</code> 共 2,095,008 字节，SHA-256 为 <code>aa3b96774550fdf8052a11ef31550b33044be1fb6f3940a6a81252e6cc2f1f4f</code>。</p>
 <p><a class="link" href="/downloads/bk7258/logs/hello_heartbeat-uart.txt" >下载完整实板串口日志，已脱敏</a> · <a class="link" href="/downloads/bk7258/logs/hello_heartbeat-build.txt" >下载完整编译日志，已脱敏</a> · <a class="link" href="/downloads/bk7258/logs/hello_heartbeat-flash.txt" >下载完整烧录日志</a> · <a class="link" href="/downloads/bk7258/logs/hello_heartbeat-host-events.txt" >下载主机操作时间记录</a></p>
-<p>下面逐行摘自同一份串口记录。</p>
+<p>下面逐行摘自主记录。</p>
 <pre><code>ap0:hello_he:I(1351):count=1 elapsed_ms=1000
 ap0:hello_he:I(2351):count=2 elapsed_ms=1000
 ap0:hello_he:I(3351):count=3 elapsed_ms=1000
@@ -830,7 +843,7 @@ ap0:hello_he:I(15351):count=15 elapsed_ms=1000
 
 
         <span>
-            最后更新于 Dec 02, 2026 01:44 &#43;0800
+            最后更新于 Dec 02, 2026 01:54 &#43;0800
         </span>
     </section></footer>
 
@@ -846,6 +859,19 @@ ap0:hello_he:I(15351):count=15 elapsed_ms=1000
     <h2 class="section-title">相关文章</h2>
     <div class="related-content">
         <div class="flex article-list--tile">
+            
+                
+<article class="">
+    <a href="/p/bk7258-xiaozhi/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（六）接入小智服务，验证应用层握手</h2>
+        </div>
+    </a>
+</article>
+
             
                 
 <article class="">

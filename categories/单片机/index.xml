@@ -7,7 +7,685 @@
         <generator>Hugo -- gohugo.io</generator>
         <language>zh-cn</language>
         <copyright>CLing</copyright>
-        <lastBuildDate>Wed, 02 Dec 2026 01:44:07 +0800</lastBuildDate><atom:link href="https://clingyang.github.io/categories/%E5%8D%95%E7%89%87%E6%9C%BA/index.xml" rel="self" type="application/rss+xml" /><item>
+        <lastBuildDate>Wed, 02 Dec 2026 01:54:41 +0800</lastBuildDate><atom:link href="https://clingyang.github.io/categories/%E5%8D%95%E7%89%87%E6%9C%BA/index.xml" rel="self" type="application/rss+xml" /><item>
+        <title>BK7258 原生 Windows 开发（六）接入小智服务，验证应用层握手</title>
+        <link>https://clingyang.github.io/p/bk7258-xiaozhi/</link>
+        <pubDate>Wed, 02 Dec 2026 00:06:00 +0800</pubDate>
+        
+        <guid>https://clingyang.github.io/p/bk7258-xiaozhi/</guid>
+        <description>&lt;p&gt;这块 BK7258 接入 2.4 GHz Wi-Fi 后，通过官方 OTA 服务完成账号绑定，拿到了 MQTT 连接参数。实板收到了 Broker 的 &lt;code&gt;CONNACK&lt;/code&gt; 和小智服务端的 &lt;code&gt;hello&lt;/code&gt;，随后主动结束会话。串口能区分“服务已经响应”“设备还在等绑定”和“应用层握手成功”这三个阶段。本例验证到握手和正常关闭，麦克风采集、Opus 音频收发与扬声器播放尚未实测。&lt;/p&gt;
+&lt;h2 id=&#34;为什么同时支持-mqtt-和-websocket&#34;&gt;为什么同时支持 MQTT 和 WebSocket
+&lt;/h2&gt;&lt;p&gt;小智参考固件先检查 OTA 返回的 &lt;code&gt;mqtt&lt;/code&gt; 配置。存在这个对象时，设备用 MQTT 发送控制消息，服务端在 &lt;code&gt;hello&lt;/code&gt; 中协商后续 UDP 音频通道。OTA 也可能只返回 &lt;code&gt;websocket&lt;/code&gt;，此时设备使用分配的地址和 token。本文保留两条路径，也允许开发者指定自己部署的兼容 WSS 服务。公共云是否提供某条路径，由当次 OTA 响应决定。&lt;a class=&#34;link&#34; href=&#34;https://github.com/78/xiaozhi-esp32/blob/main/docs/ota.md&#34;  target=&#34;_blank&#34; rel=&#34;noopener&#34;
+    &gt;小智 OTA 协议&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://github.com/78/xiaozhi-esp32/blob/main/docs/websocket_zh.md&#34;  target=&#34;_blank&#34; rel=&#34;noopener&#34;
+    &gt;小智 WebSocket 协议&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;博通也有官方小智工程 &lt;code&gt;smp_ai_xiaozhi/projects/xiaozhi&lt;/code&gt;，提供音频、按键和设备接入参考。本例保持开发环境的 Armino SMP &lt;code&gt;release/v3.1.1.10&lt;/code&gt;，沿用立创板上已经使用的 CP/AP 配置，并复用博通小智工程中的 Eclipse Paho MQTT 报文编解码代码。需要完整音频时，还要按实际板卡核对麦克风、功放和供电引脚。&lt;a class=&#34;link&#34; href=&#34;https://gitee.com/bekencorp/smp_ai_xiaozhi/tree/b2a3182eea8548aa46108c067f9197862988a58e/projects/xiaozhi&#34;  target=&#34;_blank&#34; rel=&#34;noopener&#34;
+    &gt;博通小智工程&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://github.com/bekencorp/bk_solution_ai&#34;  target=&#34;_blank&#34; rel=&#34;noopener&#34;
+    &gt;博通 BK7258 AI 方案&lt;/a&gt;&lt;/p&gt;
+&lt;h2 id=&#34;准备自己的-wi-fi-配置&#34;&gt;准备自己的 Wi-Fi 配置
+&lt;/h2&gt;&lt;p&gt;公共工程把 SSID 和密码留空。第一条命令准备一个仅存在于本机的配置目录，随后把配置模板复制为 &lt;code&gt;xiaozhi_config.local.h&lt;/code&gt;。&lt;/p&gt;
+&lt;div class=&#34;highlight&#34;&gt;&lt;div class=&#34;chroma&#34;&gt;
+&lt;table class=&#34;lntable&#34;&gt;&lt;tr&gt;&lt;td class=&#34;lntd&#34;&gt;
+&lt;pre tabindex=&#34;0&#34; class=&#34;chroma&#34;&gt;&lt;code&gt;&lt;span class=&#34;lnt&#34;&gt;1
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;2
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;3
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;4
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;5
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;6
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;7
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;8
+&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/td&gt;
+&lt;td class=&#34;lntd&#34;&gt;
+&lt;pre tabindex=&#34;0&#34; class=&#34;chroma&#34;&gt;&lt;code class=&#34;language-powershell&#34; data-lang=&#34;powershell&#34;&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nb&#34;&gt;Set-Location&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;E:&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;Code&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;BK7258_demo&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nv&#34;&gt;$privateDir&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;nb&#34;&gt;Join-Path&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$env:LOCALAPPDATA&lt;/span&gt; &lt;span class=&#34;s2&#34;&gt;&amp;#34;BK7258-private&amp;#34;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nb&#34;&gt;New-Item&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-ItemType&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;Directory&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-Path&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$privateDir&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-Force&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;|&lt;/span&gt; &lt;span class=&#34;nb&#34;&gt;Out-Null&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nv&#34;&gt;$configFile&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;nb&#34;&gt;Join-Path&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$privateDir&lt;/span&gt; &lt;span class=&#34;s2&#34;&gt;&amp;#34;xiaozhi_config.local.h&amp;#34;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(!(&lt;/span&gt;&lt;span class=&#34;nb&#34;&gt;Test-Path&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-LiteralPath&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$configFile&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;))&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nb&#34;&gt;Copy-Item&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;.\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;xiaozhi_client&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;ap&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;xiaozhi_config&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;example&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;nb&#34;&gt;h &lt;/span&gt;&lt;span class=&#34;nv&#34;&gt;$configFile&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;n&#34;&gt;notepad&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;exe&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$configFile&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;/div&gt;
+&lt;/div&gt;&lt;p&gt;在私有配置中更改 &lt;code&gt;XZ_WIFI_SSID&lt;/code&gt; 和 &lt;code&gt;XZ_WIFI_PASSWORD&lt;/code&gt;。两项都是 C 字符串，字符串中的双引号和反斜线要按 C 语法转义。使用小智公共云时，保持 &lt;code&gt;XZ_OTA_URL&lt;/code&gt; 为 &lt;code&gt;https://api.tenclass.net/xiaozhi/ota/&lt;/code&gt;，保持 &lt;code&gt;XZ_DIRECT_WSS&lt;/code&gt; 为空。&lt;/p&gt;
+&lt;p&gt;准备本机私有配置时，命令行导出当前 Wi-Fi 配置曾失败。现场改为经用户授权，通过 Windows WLAN API 读取当前已连接的配置。读者直接在私有头文件中手工填写自己的 SSID、密码即可完成同一步骤。&lt;/p&gt;
+&lt;p&gt;设备取自身 STA MAC 作为 &lt;code&gt;Device-Id&lt;/code&gt;。默认的 &lt;code&gt;Client-Id&lt;/code&gt; 是板上首次运行时生成的 UUID v4，保存在 EasyFlash。要通过下文的 Windows 私有窗口协助绑定，可先在本机运行 &lt;code&gt;[guid]::NewGuid().ToString()&lt;/code&gt;，将生成值写入这块板专用的 &lt;code&gt;XZ_CLIENT_UUID&lt;/code&gt;。同一块板重新编译时沿用该值。Wi-Fi 密码、私人服务 token 及嵌入它们的固件都应留在自己的机器上。&lt;/p&gt;
+&lt;h2 id=&#34;编译和查找固件&#34;&gt;编译和查找固件
+&lt;/h2&gt;&lt;p&gt;本例使用 Armino Bash 0.3.0 中的 Arm GCC 10.3.1、Ninja 和 Python，以及另行安装的 CMake 3.28.6。在同一 PowerShell 窗口中指定私有配置目录。&lt;/p&gt;
+&lt;div class=&#34;highlight&#34;&gt;&lt;div class=&#34;chroma&#34;&gt;
+&lt;table class=&#34;lntable&#34;&gt;&lt;tr&gt;&lt;td class=&#34;lntd&#34;&gt;
+&lt;pre tabindex=&#34;0&#34; class=&#34;chroma&#34;&gt;&lt;code&gt;&lt;span class=&#34;lnt&#34;&gt;1
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;2
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;3
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;4
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;5
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;6
+&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/td&gt;
+&lt;td class=&#34;lntd&#34;&gt;
+&lt;pre tabindex=&#34;0&#34; class=&#34;chroma&#34;&gt;&lt;code class=&#34;language-powershell&#34; data-lang=&#34;powershell&#34;&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nv&#34;&gt;$env:BK_PRIVATE_CONFIG&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$privateDir&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;.\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;build&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;bat&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;xiaozhi_client&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nb&#34;&gt;Get-Content&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;.\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;xiaozhi_client&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;nb&#34;&gt;build-private&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;build&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;log&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-Tail&lt;/span&gt; &lt;span class=&#34;mf&#34;&gt;8&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nb&#34;&gt;Get-Item&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;.\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;xiaozhi_client&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;nb&#34;&gt;build-private&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;bk7258&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;xiaozhi_client&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;package&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;nb&#34;&gt;all-app&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;bin&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;|&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nb&#34;&gt;Select-Object&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;FullName&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;Length&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;LastWriteTime&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;&amp;amp;&lt;/span&gt; &lt;span class=&#34;s1&#34;&gt;&amp;#39;D:\BK\tools\Armino-Bash\Tools\python-3.12.10-embed-amd64\python.exe&amp;#39;&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;.\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;verify_image&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;py&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;xiaozhi_client&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;-private&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;/div&gt;
+&lt;/div&gt;&lt;p&gt;检查日志末行 &lt;code&gt;EXIT=0&lt;/code&gt;，核对 &lt;code&gt;all-app.bin&lt;/code&gt; 非空及更新时间。构建脚本自动把公共输出放在 &lt;code&gt;build&lt;/code&gt;，把设置了 &lt;code&gt;BK_PRIVATE_CONFIG&lt;/code&gt; 的输出放在 &lt;code&gt;build-private&lt;/code&gt;。若更换了私有配置目录的路径，先将旧 &lt;code&gt;build-private&lt;/code&gt; 改名留档，再重新生成缓存。私人头文件、绑定码和嵌入凭据的镜像都留在本机。&lt;/p&gt;
+&lt;h2 id=&#34;跟着源码走一次握手&#34;&gt;跟着源码走一次握手
+&lt;/h2&gt;&lt;table&gt;
+  &lt;thead&gt;
+      &lt;tr&gt;
+          &lt;th&gt;文件&lt;/th&gt;
+          &lt;th&gt;执行内容&lt;/th&gt;
+      &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;ap/ap_main.c&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;配置 STA，等待 DHCP 和 UTC 时间，获取本板 MAC 及稳定 UUID，启动握手。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;ap/xz_tls.c&lt;/code&gt;、&lt;code&gt;ap/public_roots.inc&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;通过 mbedTLS 校验证书链和主机名，对链中证书逐一检查 UTC 有效期。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;ap/xz_http.c&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;解析 HTTPS/WSS 地址与 HTTP 响应头，处理长度已知、chunked 或由连接关闭标识结束的 HTTP 响应。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;ap/xz_protocol.c&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;发起 OTA、识别激活状态，再选择 MQTT 或 WSS。WSS 检查 Upgrade 响应，发送 client hello 并校验 server hello。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;ap/mqtt_probe.c&lt;/code&gt;、&lt;code&gt;ap/mqtt_packet/&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;使用 OTA 给出的临时 MQTT 凭据 CONNECT，核对 CONNACK，发布 hello 并解析服务端协商的会话和 UDP 参数，随后关闭会话。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;private-binding.ps1&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;在 Windows 本地窗口显示该设备的短时绑定码，避免把号码写入串口抓取和构建日志。&lt;/td&gt;
+      &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;SDK 的 NTP 任务通过 DNS 和 UDP/123 同步时间，例程将时区设为 UTC。该 SDK 的默认 mbedTLS 配置可关闭库自带的日历检查，因此工程在证书校验回调中补上有效期判断。信任库包含 DigiCert Global Root CA、DigiCert Global Root G2 和 ISRG Root X1。私有服务器使用其他根时，在私有配置中设置 &lt;code&gt;XZ_PRIVATE_CA_PEM&lt;/code&gt;，填受信任根的 PEM 公钥证书，并使用与服务器证书匹配的域名。&lt;/p&gt;
+&lt;p&gt;OTA 采用 &lt;code&gt;Activation-Version: 1&lt;/code&gt;，发送本板 MAC、UUID 及 BK7258 工程标识，接收配网与会话配置。工程只读取有关激活和连接的字段。若 OTA 同时提供 &lt;code&gt;firmware&lt;/code&gt; 下载地址，本例不会据此自动改写 Flash。&lt;/p&gt;
+&lt;h2 id=&#34;第一次绑定小智账号&#34;&gt;第一次绑定小智账号
+&lt;/h2&gt;&lt;p&gt;公共源码中 &lt;code&gt;XZ_SHOW_BINDING_CODE&lt;/code&gt; 默认为 &lt;code&gt;0&lt;/code&gt;，串口只提示 &lt;code&gt;ACTIVATION_PENDING&lt;/code&gt;。在自己的串口终端发送 &lt;code&gt;ap_cmd mac&lt;/code&gt;（末尾附换行），从 &lt;code&gt;sta mac&lt;/code&gt; 一行读取这块板的 Wi-Fi STA 地址，供下面的私有绑定窗口使用。&lt;/p&gt;
+&lt;p&gt;串口出现 &lt;code&gt;ACTIVATION_PENDING&lt;/code&gt; 后，在自己电脑的 PowerShell 中运行工程的 &lt;code&gt;private-binding.ps1&lt;/code&gt;。脚本会交互询问本板实际 MAC 与同一私有配置中的 UUID v4，随后通过系统信任库连接官方 OTA。弹窗出现一次性号码后，登录自己的小智控制台，按提示给设备绑定账号。临时号码和服务端凭据无需放进源码。&lt;a class=&#34;link&#34; href=&#34;https://xiaozhi.me/&#34;  target=&#34;_blank&#34; rel=&#34;noopener&#34;
+    &gt;小智控制台&lt;/a&gt;&lt;/p&gt;
+&lt;div class=&#34;highlight&#34;&gt;&lt;div class=&#34;chroma&#34;&gt;
+&lt;table class=&#34;lntable&#34;&gt;&lt;tr&gt;&lt;td class=&#34;lntd&#34;&gt;
+&lt;pre tabindex=&#34;0&#34; class=&#34;chroma&#34;&gt;&lt;code&gt;&lt;span class=&#34;lnt&#34;&gt;1
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;2
+&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/td&gt;
+&lt;td class=&#34;lntd&#34;&gt;
+&lt;pre tabindex=&#34;0&#34; class=&#34;chroma&#34;&gt;&lt;code class=&#34;language-powershell&#34; data-lang=&#34;powershell&#34;&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nb&#34;&gt;Set-Location&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;E:&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;Code&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;BK7258_demo&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;.\&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;xiaozhi_client&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;\&lt;/span&gt;&lt;span class=&#34;nb&#34;&gt;private-binding&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;ps1&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;/div&gt;
+&lt;/div&gt;&lt;p&gt;也可以只在自己的 &lt;code&gt;xiaozhi_config.local.h&lt;/code&gt; 中将 &lt;code&gt;XZ_SHOW_BINDING_CODE&lt;/code&gt; 设为 &lt;code&gt;1&lt;/code&gt;，重新构建并写入私有固件。每次上电，设备第一次从服务端收到有效六位绑定码时，会在自己的串口打印一条以 &lt;code&gt;XZ_PRIVATE_BIND_CODE=&lt;/code&gt; 开头的消息。该行只供设备所有者绑定，分享日志时应遮盖号码。&lt;/p&gt;
+&lt;p&gt;板端在约五分钟的窗口内每十秒重新查询一次。如果 OTA 返回 challenge，它还会用同一设备身份发 &lt;code&gt;/activate&lt;/code&gt; 请求。已绑定的设备从新的 OTA 响应继续协商。这个窗口结束后，可重新启动示例继续。&lt;/p&gt;
+&lt;h3 id=&#34;从等待绑定到第一次成功握手&#34;&gt;从等待绑定到第一次成功握手
+&lt;/h3&gt;&lt;p&gt;首次约 240 秒的记录中，配置服务 11 次返回 &lt;code&gt;OTA response status=200&lt;/code&gt;，设备 11 次报告 &lt;code&gt;ACTIVATION_PENDING&lt;/code&gt;，其中还能数到 10 条 &lt;code&gt;activation request not accepted; waiting for updated OTA configuration&lt;/code&gt;。配置接口的 HTTP 200 说明它正常回应了查询。早期这些激活警告行没有给出 HTTP 状态码，单看告警无法推断是认证失败、服务拒绝的具体原因或状态码。&lt;/p&gt;
+&lt;p&gt;另一份连续记录覆盖了实际绑定过程。用户在自己的小智控制台完成操作后，串口首次明确打印 &lt;code&gt;activation response status=200&lt;/code&gt;。设备随后再次请求 OTA，用下发的连接参数登录 MQTT，收到 &lt;code&gt;MQTT CONNACK accepted&lt;/code&gt;。&lt;/p&gt;
+&lt;p&gt;最后的两行分别报告 &lt;code&gt;MQTT server hello verified, signaling session closed&lt;/code&gt; 和 &lt;code&gt;probe finished result=0&lt;/code&gt;。设备在校验服务端会话信息后发出 goodbye 并断开 MQTT。此过程没有传输语音，验证时控制台的“最近对话”显示“无”，符合本例的执行范围。&lt;/p&gt;
+&lt;h2 id=&#34;串口怎样判断连到了哪一层&#34;&gt;串口怎样判断连到了哪一层
+&lt;/h2&gt;&lt;p&gt;连接 UART0，设为 115200、8 位数据、无校验、1 位停止、无流控。表中消息是按源码整理的判读依据。&lt;/p&gt;
+&lt;table&gt;
+  &lt;thead&gt;
+      &lt;tr&gt;
+          &lt;th&gt;串口中的内容&lt;/th&gt;
+          &lt;th&gt;到达的阶段&lt;/th&gt;
+      &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;CONFIG_REQUIRED&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;公共构建没有 SSID，检查私有头的文件名、搜索目录和 CMake 缓存。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;WIFI_READY: DHCP address assigned&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;STA 已获得 IPv4 地址，下一步是检查 DNS、授时及 TLS。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;NTP clock timeout&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;网络未提供可用 UTC，检查 UDP/123 和 DNS。时钟就绪后才能检查服务器证书有效期。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;TLS connect/validation failed&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;TCP 建连或 TLS 校验失败。先检查服务端口、DNS、证书域名、UTC 时间和根证书。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;OTA response status=200&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;官方或自建 OTA 已响应。继续看绑定结果和选中的传输。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;ACTIVATION_PENDING&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;需要用户绑定小智账号。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;MQTT CONNACK accepted&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;Broker 接受了服务端下发的凭据，设备随后发 hello。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;MQTT server hello verified&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;收到包含会话 ID、UDP 端点及密钥参数的有效小智回复，并已走到关闭信令会话的阶段。&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;tr&gt;
+          &lt;td&gt;&lt;code&gt;SERVER_HELLO transport=websocket&lt;/code&gt;&lt;/td&gt;
+          &lt;td&gt;WSS 升级成功，客户端发出小智 hello，并收到 &lt;code&gt;type=hello&lt;/code&gt;、&lt;code&gt;transport=websocket&lt;/code&gt; 的服务端 JSON。&lt;/td&gt;
+      &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;自建小智服务时，可在自己的 TLS 反向代理后部署兼容服务，把 &lt;code&gt;XZ_DIRECT_WSS&lt;/code&gt; 设为分配的 &lt;code&gt;wss://域名[:端口]/xiaozhi/v1/&lt;/code&gt;，再按该部署填写 &lt;code&gt;XZ_DIRECT_TOKEN&lt;/code&gt;。直接 WSS 配置会跳过 OTA 并固定使用小智 WebSocket v1。需要区分多台设备时，给每台板保留各自的 UUID。&lt;a class=&#34;link&#34; href=&#34;https://github.com/xinnan-tech/xiaozhi-esp32-server&#34;  target=&#34;_blank&#34; rel=&#34;noopener&#34;
+    &gt;兼容的开源服务端&lt;/a&gt;&lt;/p&gt;
+&lt;h2 id=&#34;ap-与-cp-的入口&#34;&gt;AP 与 CP 的入口
+&lt;/h2&gt;&lt;h3 id=&#34;ap&#34;&gt;AP
+&lt;/h3&gt;&lt;div class=&#34;highlight&#34;&gt;&lt;div class=&#34;chroma&#34;&gt;
+&lt;table class=&#34;lntable&#34;&gt;&lt;tr&gt;&lt;td class=&#34;lntd&#34;&gt;
+&lt;pre tabindex=&#34;0&#34; class=&#34;chroma&#34;&gt;&lt;code&gt;&lt;span class=&#34;lnt&#34;&gt;  1
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;  2
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;  3
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;  4
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;  5
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;  6
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;  7
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;  8
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;  9
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 10
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 11
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 12
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 13
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 14
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 15
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 16
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 17
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 18
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 19
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 20
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 21
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 22
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 23
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 24
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 25
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 26
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 27
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 28
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 29
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 30
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 31
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 32
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 33
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 34
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 35
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 36
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 37
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 38
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 39
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 40
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 41
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 42
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 43
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 44
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 45
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 46
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 47
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 48
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 49
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 50
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 51
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 52
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 53
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 54
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 55
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 56
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 57
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 58
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 59
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 60
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 61
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 62
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 63
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 64
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 65
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 66
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 67
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 68
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 69
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 70
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 71
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 72
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 73
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 74
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 75
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 76
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 77
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 78
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 79
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 80
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 81
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 82
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 83
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 84
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 85
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 86
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 87
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 88
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 89
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 90
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 91
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 92
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 93
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 94
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 95
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 96
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 97
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 98
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 99
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;100
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;101
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;102
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;103
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;104
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;105
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;106
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;107
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;108
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;109
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;110
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;111
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;112
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;113
+&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/td&gt;
+&lt;td class=&#34;lntd&#34;&gt;
+&lt;pre tabindex=&#34;0&#34; class=&#34;chroma&#34;&gt;&lt;code class=&#34;language-c&#34; data-lang=&#34;c&#34;&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;#34;bk_private/bk_init.h&amp;#34;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;#34;bk_ef.h&amp;#34;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;#34;xz_protocol.h&amp;#34;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;#34;xz_settings.h&amp;#34;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;lt;components/app_time_intf.h&amp;gt;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;lt;components/log.h&amp;gt;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;lt;components/netif.h&amp;gt;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;lt;driver/trng.h&amp;gt;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;lt;modules/wifi.h&amp;gt;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;lt;os/os.h&amp;gt;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;lt;ctype.h&amp;gt;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;lt;stdio.h&amp;gt;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;lt;string.h&amp;gt;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#define TAG &amp;#34;xiaozhi&amp;#34;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;k&#34;&gt;static&lt;/span&gt; &lt;span class=&#34;kt&#34;&gt;int&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;valid_uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;k&#34;&gt;const&lt;/span&gt; &lt;span class=&#34;kt&#34;&gt;char&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;*&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;s&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nf&#34;&gt;strlen&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;s&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;!=&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;36&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;||&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;s&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;14&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;!=&lt;/span&gt; &lt;span class=&#34;sc&#34;&gt;&amp;#39;4&amp;#39;&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;||&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;!&lt;/span&gt;&lt;span class=&#34;nf&#34;&gt;strchr&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;s&#34;&gt;&amp;#34;89abAB&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;s&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;19&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]))&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;for&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;int&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;i&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;i&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;lt;&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;36&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;++&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;i&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;i&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;==&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;8&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;||&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;i&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;==&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;13&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;||&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;i&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;==&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;18&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;||&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;i&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;==&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;23&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;            &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;s&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;i&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;!=&lt;/span&gt; &lt;span class=&#34;sc&#34;&gt;&amp;#39;-&amp;#39;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;else&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;o&#34;&gt;!&lt;/span&gt;&lt;span class=&#34;nf&#34;&gt;isxdigit&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;((&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;unsigned&lt;/span&gt; &lt;span class=&#34;kt&#34;&gt;char&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;s&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;i&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]))&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;1&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;k&#34;&gt;static&lt;/span&gt; &lt;span class=&#34;kt&#34;&gt;int&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;client_uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;char&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;37&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;])&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;XZ_CLIENT_UUID&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;])&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;o&#34;&gt;!&lt;/span&gt;&lt;span class=&#34;nf&#34;&gt;valid_uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;XZ_CLIENT_UUID&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;))&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;1&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;nf&#34;&gt;memcpy&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;XZ_CLIENT_UUID&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;37&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;const&lt;/span&gt; &lt;span class=&#34;kt&#34;&gt;char&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;*&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;key&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;xz_client_uuid&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;kt&#34;&gt;int&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;stored&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;bk_get_env_enhance&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;key&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;37&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;stored&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;==&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;37&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;amp;&amp;amp;&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;36&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;==&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;amp;&amp;amp;&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;valid_uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;))&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;kt&#34;&gt;unsigned&lt;/span&gt; &lt;span class=&#34;kt&#34;&gt;char&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;16&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;];&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nf&#34;&gt;bk_fill_rand&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;sizeof&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)))&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;1&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;6&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;6&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;amp;&lt;/span&gt; &lt;span class=&#34;mh&#34;&gt;0x0f&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;|&lt;/span&gt; &lt;span class=&#34;mh&#34;&gt;0x40&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;8&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;8&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;amp;&lt;/span&gt; &lt;span class=&#34;mh&#34;&gt;0x3f&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;|&lt;/span&gt; &lt;span class=&#34;mh&#34;&gt;0x80&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nf&#34;&gt;snprintf&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;37&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;             &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;1&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;2&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;3&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;4&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;5&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;6&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;7&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;             &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;8&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;9&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;10&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;11&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;12&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;13&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;14&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;raw&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;15&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;bk_set_env_enhance&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;key&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;37&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;==&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;EF_NO_ERR&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;?&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;:&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;1&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;k&#34;&gt;static&lt;/span&gt; &lt;span class=&#34;kt&#34;&gt;int&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;wait_for_network&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;void&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;kt&#34;&gt;wifi_sta_config_t&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;config&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;};&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;kt&#34;&gt;size_t&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;ssid&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;strlen&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;XZ_WIFI_SSID&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;),&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;password&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;strlen&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;XZ_WIFI_PASSWORD&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;o&#34;&gt;!&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;ssid&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;||&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;ssid&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;gt;=&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;sizeof&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;config&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;ssid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;||&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;password&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;gt;=&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;sizeof&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;config&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;password&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;))&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;nf&#34;&gt;BK_LOGW&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;TAG&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;CONFIG_REQUIRED: set private Wi-Fi configuration&lt;/span&gt;&lt;span class=&#34;se&#34;&gt;\r\n&lt;/span&gt;&lt;span class=&#34;s&#34;&gt;&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;1&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nf&#34;&gt;memcpy&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;config&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;ssid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;XZ_WIFI_SSID&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;ssid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nf&#34;&gt;memcpy&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;config&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;password&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;XZ_WIFI_PASSWORD&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;password&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nf&#34;&gt;bk_wifi_sta_set_config&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;o&#34;&gt;&amp;amp;&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;config&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;!=&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;BK_OK&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;||&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;bk_wifi_sta_start&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;()&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;!=&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;BK_OK&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;1&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;for&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;int&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;i&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;i&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;lt;&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;90&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;++&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;i&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;kt&#34;&gt;netif_ip4_config_t&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;ip&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;};&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nf&#34;&gt;bk_netif_get_ip4_config&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;NETIF_IF_STA&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;amp;&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;ip&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;==&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;BK_OK&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;amp;&amp;amp;&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;ip&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;ip&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;amp;&amp;amp;&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;strcmp&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;ip&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;ip&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;0.0.0.0&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;))&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;            &lt;span class=&#34;nf&#34;&gt;BK_LOGI&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;TAG&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;WIFI_READY: DHCP address assigned&lt;/span&gt;&lt;span class=&#34;se&#34;&gt;\r\n&lt;/span&gt;&lt;span class=&#34;s&#34;&gt;&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;            &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;nf&#34;&gt;rtos_delay_milliseconds&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;500&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nf&#34;&gt;BK_LOGE&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;TAG&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;STA/DHCP timeout&lt;/span&gt;&lt;span class=&#34;se&#34;&gt;\r\n&lt;/span&gt;&lt;span class=&#34;s&#34;&gt;&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;1&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;k&#34;&gt;static&lt;/span&gt; &lt;span class=&#34;kt&#34;&gt;void&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;run_client&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;beken_thread_arg_t&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;unused&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;void&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;unused&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nf&#34;&gt;app_time_timezone_set&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nf&#34;&gt;wait_for_network&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;())&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;goto&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;done&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;kt&#34;&gt;user_datetime_t&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;utc&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;};&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;for&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;int&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;i&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;i&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;lt;&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;90&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;++&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;i&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;o&#34;&gt;!&lt;/span&gt;&lt;span class=&#34;nf&#34;&gt;app_time_datetime_get&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;o&#34;&gt;&amp;amp;&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;utc&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;amp;&amp;amp;&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;utc&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;year&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;gt;=&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;2024&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;break&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;nf&#34;&gt;rtos_delay_milliseconds&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;1000&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;utc&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;year&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;lt;&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;2024&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;nf&#34;&gt;BK_LOGE&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;TAG&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;NTP clock timeout; check UDP/123 and DNS&lt;/span&gt;&lt;span class=&#34;se&#34;&gt;\r\n&lt;/span&gt;&lt;span class=&#34;s&#34;&gt;&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;k&#34;&gt;goto&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;done&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;kt&#34;&gt;uint8_t&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;mac&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;6&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;];&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;kt&#34;&gt;char&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;mac_text&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;18&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;37&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;};&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nf&#34;&gt;bk_wifi_sta_get_mac&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;mac&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;!=&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;BK_OK&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;||&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;client_uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;))&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;nf&#34;&gt;BK_LOGE&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;TAG&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;device identity initialization failed&lt;/span&gt;&lt;span class=&#34;se&#34;&gt;\r\n&lt;/span&gt;&lt;span class=&#34;s&#34;&gt;&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;k&#34;&gt;goto&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;done&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nf&#34;&gt;snprintf&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;mac_text&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;sizeof&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;mac_text&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;),&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;%02x:%02x:%02x:%02x:%02x:%02x&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;             &lt;span class=&#34;n&#34;&gt;mac&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;mac&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;1&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;mac&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;2&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;mac&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;3&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;mac&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;4&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;],&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;mac&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;5&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;]);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;for&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;int&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;i&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;i&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;&amp;lt;&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;30&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;++&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;i&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;kt&#34;&gt;int&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;rc&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;xz_probe&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;mac_text&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;uuid&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;rc&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;!=&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;1&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;            &lt;span class=&#34;nf&#34;&gt;BK_LOGI&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;TAG&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;probe finished result=%d&lt;/span&gt;&lt;span class=&#34;se&#34;&gt;\r\n&lt;/span&gt;&lt;span class=&#34;s&#34;&gt;&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;rc&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;            &lt;span class=&#34;k&#34;&gt;break&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;        &lt;span class=&#34;nf&#34;&gt;rtos_delay_milliseconds&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;mi&#34;&gt;10000&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nl&#34;&gt;done&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;:&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nf&#34;&gt;rtos_delete_thread&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nb&#34;&gt;NULL&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;kt&#34;&gt;int&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;main&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;void&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;kt&#34;&gt;bk_err_t&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;err&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;bk_init&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;();&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;err&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;!=&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;BK_OK&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;err&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;kt&#34;&gt;beken_thread_t&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;task&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;n&#34;&gt;err&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;rtos_create_thread&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;o&#34;&gt;&amp;amp;&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;task&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;BEKEN_APPLICATION_PRIORITY&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;xiaozhi&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;run_client&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;mi&#34;&gt;16384&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;nb&#34;&gt;NULL&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;err&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;!=&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;BK_OK&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;BK_LOGE&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;TAG&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;client task creation failed (%d)&lt;/span&gt;&lt;span class=&#34;se&#34;&gt;\r\n&lt;/span&gt;&lt;span class=&#34;s&#34;&gt;&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;err&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;err&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;/div&gt;
+&lt;/div&gt;&lt;h3 id=&#34;cp&#34;&gt;CP
+&lt;/h3&gt;&lt;div class=&#34;highlight&#34;&gt;&lt;div class=&#34;chroma&#34;&gt;
+&lt;table class=&#34;lntable&#34;&gt;&lt;tr&gt;&lt;td class=&#34;lntd&#34;&gt;
+&lt;pre tabindex=&#34;0&#34; class=&#34;chroma&#34;&gt;&lt;code&gt;&lt;span class=&#34;lnt&#34;&gt; 1
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 2
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 3
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 4
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 5
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 6
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 7
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 8
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt; 9
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;10
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;11
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;12
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;13
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;14
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;15
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;16
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;17
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;18
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;19
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;20
+&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/td&gt;
+&lt;td class=&#34;lntd&#34;&gt;
+&lt;pre tabindex=&#34;0&#34; class=&#34;chroma&#34;&gt;&lt;code class=&#34;language-c&#34; data-lang=&#34;c&#34;&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;#34;bk_private/bk_init.h&amp;#34;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;lt;components/log.h&amp;gt;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;lt;driver/pwr_clk.h&amp;gt;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;#include&lt;/span&gt; &lt;span class=&#34;cpf&#34;&gt;&amp;lt;os/os.h&amp;gt;&lt;/span&gt;&lt;span class=&#34;cp&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;cp&#34;&gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;k&#34;&gt;extern&lt;/span&gt; &lt;span class=&#34;kt&#34;&gt;void&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;rtos_set_user_app_entry&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;beken_thread_function_t&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;entry&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;k&#34;&gt;static&lt;/span&gt; &lt;span class=&#34;kt&#34;&gt;void&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;start_application_processor&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;beken_thread_arg_t&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;arg&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;void&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;arg&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nf&#34;&gt;BK_LOGI&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;s&#34;&gt;&amp;#34;xiaozhi_client&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt; &lt;span class=&#34;s&#34;&gt;&amp;#34;READY: BK7258 CP startup&lt;/span&gt;&lt;span class=&#34;se&#34;&gt;\r\n&lt;/span&gt;&lt;span class=&#34;s&#34;&gt;&amp;#34;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nf&#34;&gt;BK_LOG_ON_ERR&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nf&#34;&gt;bk_pm_module_vote_boot_cp1_ctrl&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;PM_BOOT_CP1_MODULE_NAME_APP&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;                                                  &lt;span class=&#34;n&#34;&gt;PM_POWER_MODULE_STATE_ON&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;));&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;kt&#34;&gt;int&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;main&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;kt&#34;&gt;void&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nf&#34;&gt;rtos_set_user_app_entry&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;start_application_processor&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;return&lt;/span&gt; &lt;span class=&#34;nf&#34;&gt;bk_init&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;();&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;/div&gt;
+&lt;/div&gt;&lt;h2 id=&#34;源码与相关篇目&#34;&gt;源码与相关篇目
+&lt;/h2&gt;&lt;p&gt;&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/bk7258-windows-demos.zip&#34; &gt;下载五个工程的完整源码 ZIP&lt;/a&gt;。源码包 SHA-256 为 &lt;code&gt;2bbcb691ee9a178bfa7da3c6ff0721109dbbf990378f2cc62d2b5a473e399086&lt;/code&gt;。&lt;/p&gt;
+&lt;p&gt;小智工程还可分模块阅读完整源码。&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;双镜像入口　&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-ap_main.c.txt&#34; &gt;ap/ap_main.c&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/cp-cp_main.c.txt&#34; &gt;cp/cp_main.c&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;TLS 与根证书　&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-xz_tls.c.txt&#34; &gt;ap/xz_tls.c&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-xz_tls.h.txt&#34; &gt;ap/xz_tls.h&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-public_roots.inc.txt&#34; &gt;ap/public_roots.inc&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;HTTP 与 OTA/WSS 协议　&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-xz_http.c.txt&#34; &gt;ap/xz_http.c&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-xz_http.h.txt&#34; &gt;ap/xz_http.h&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-xz_protocol.c.txt&#34; &gt;ap/xz_protocol.c&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-xz_protocol.h.txt&#34; &gt;ap/xz_protocol.h&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;MQTT 会话　&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-mqtt_probe.c.txt&#34; &gt;ap/mqtt_probe.c&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-mqtt_probe.h.txt&#34; &gt;ap/mqtt_probe.h&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;构建与私有配置　&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-CMakeLists.txt.txt&#34; &gt;ap/CMakeLists.txt&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-xz_settings.h.txt&#34; &gt;ap/xz_settings.h&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/ap-xiaozhi_config.example.h.txt&#34; &gt;ap/xiaozhi_config.example.h&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/modules/private-binding.ps1.txt&#34; &gt;private-binding.ps1&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;系列其他篇目：&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-windows-native/&#34; &gt;在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-serial-heartbeat/&#34; &gt;用串口心跳确认 CP 和 AP 均已启动&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-rtos-queue/&#34; &gt;用 RTOS 队列在两个线程之间传递消息&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-wifi-scan/&#34; &gt;扫描周围热点，读取信道与 RSSI&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-softap/&#34; &gt;创建开放热点并查询 SoftAP 状态&lt;/a&gt;。&lt;/p&gt;
+&lt;h2 id=&#34;本次实板验证&#34;&gt;本次实板验证
+&lt;/h2&gt;&lt;p&gt;开发板在首次采集期间连上 Wi-Fi，11 次 OTA 查询返回 HTTP 200 和等待绑定状态。第二份连续 UART 记录中，绑定激活接口返回 HTTP 200；随后 OTA 配置查询返回 HTTP 200，MQTT broker 接受 CONNECT。设备验证服务器 hello 后关闭信令会话，程序报告 result=0。&lt;/p&gt;
+&lt;p&gt;验证时间为 2026-12-02T01:48:27.765+08:00，板卡为 立创·实战派 BK7258，串口为 &lt;code&gt;COM10&lt;/code&gt;。本次所用 &lt;code&gt;all-app.bin&lt;/code&gt; 共 2,263,136 字节，SHA-256 为 &lt;code&gt;6125b42d2f26ead23f06e9853024be0dc712cfa4350492c4dfcae363c957cc9a&lt;/code&gt;。&lt;/p&gt;
+&lt;p&gt;&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/xiaozhi_client-uart.txt&#34; &gt;下载完整实板串口日志，已脱敏&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/xiaozhi_client-build.txt&#34; &gt;下载完整编译日志，已脱敏&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/xiaozhi_client-flash.txt&#34; &gt;下载完整烧录日志&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/xiaozhi_client-host-events.txt&#34; &gt;下载主机操作时间记录&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/xiaozhi_client-before-binding-uart.txt&#34; &gt;下载首次等待绑定时的完整串口记录&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/xiaozhi_client-bound-reboot-uart.txt&#34; &gt;下载已绑定后重启的完整串口记录&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/xiaozhi_client-bound-reboot-build.txt&#34; &gt;下载同一私有镜像的复编日志&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/xiaozhi_client-bound-reboot-flash.txt&#34; &gt;下载重启复测时的烧录日志&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/xiaozhi_client-bound-reboot-host-events.txt&#34; &gt;下载重启复测时的主机时间记录&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;下面逐行摘自主记录。&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;ap0:xiaozhi:I(253915):OTA response status=200
+ap1:xiaozhi:W(253921):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:I(804):WIFI_READY: DHCP address assigned
+ap1:xiaozhi:I(201812):activation response status=200
+ap1:xz_mqtt:I(213486):MQTT CONNACK accepted
+ap0:xz_mqtt:I(213702):MQTT server hello verified, signaling session closed
+ap0:xiaozhi:I(213702):probe finished result=0&lt;/code&gt;&lt;/pre&gt;
+&lt;details&gt;&lt;summary&gt;展开本次完整串口日志（已脱敏）&lt;/summary&gt;
+&lt;pre&gt;&lt;code&gt;ap0:xiaozhi:I(253915):OTA response status=200
+ap1:xiaozhi:W(253921):ACTIVATION_PENDING (use your private binding console)
+reboot
+
+[串口残片]ef:I(6):ENV start address is 0x007FA000, size is 8192 bytes.
+ef:I(8):EasyFlash V4.1.0 is initialize success.
+I(11):driver_init: psram init ok
+sensor:W(11):uncali sdmadc value:[个体校准值]
+rwnx_cal_set_rfconfig(0x102) phy on; rf off
+cal:W(19):temp in otp is:[个体校准值]
+cal:E(115):load polar tab magic code error 0xffffffff
+xtal_cali:[个体校准值]
+cal:I(115):idx:[个体校准值],r:[个体校准值],xtal:[个体校准值],pwr_gain:[个体校准值]
+wifi:I(116):wifi inited(1) ret(0)
+[组件]:I(119):READY: BK7258 CP startup
+ap1:ef:I(0):ENV start address is 0x007FC000, size is 8192 bytes.
+ap0:ef:I(177):EasyFlash V4.1.0 is initialize success.
+ap1:WDRV:W(187):wdrv_tx_cmd_buffer_init, addr[0]=0x28011d88, pattern_addr=0x28011d84
+ap1:WDRV:W(187):wdrv_tx_cmd_buffer_init, addr[1]=0x280120a8, pattern_addr=0x280120a4
+ap1:WDRV:W(187):wdrv_tx_cmd_buffer_init, addr[2]=0x280123c8, pattern_addr=0x280123c4
+
+$wakeup
+bluetoot:W(318):bk_bluetooth_init bluetooth already initialised
+wakeup
+wifi:I(407):fast_connect
+wifid:I(416):mm_add_if_req: vif_idx=0, type=0, p2p=0, status=0
+wpa:I(423):State: DISCONNECTED -&amp;gt; INACTIVE
+wpa:I(424):State: INACTIVE -&amp;gt; DISCONNECTED
+wpa:I(425):update psk, scan pending 0
+wpa:I(425):State: DISCONNECTED -&amp;gt; INACTIVE
+wpa:I(426):Setting scan request: 0.000000 sec
+wpa:I(427):State: INACTIVE -&amp;gt; SCANNING
+wifid:I(428):[KW:]scanu_start_req:src_id=15,vif=0,dur=0,chan_cnt=1,ssid=[网络筛选信息],bssid=[BSSID]
+wifid:I(429):[KW:]ssid=[私有网络]
+wifid:I(429):[KW:]scanu_start_req:chan_idx=6
+os:I(436):psram:0x60700000,size:131072
+wifid:I(472):chan_unregister_once_req: VIF0,type=11
+wifid:I(473):[KW:]scanu_confirm:status=0,req_type=0,upload_cnt=2,recv_cnt=3,time=44301us,result=1,rfcli=0
+wpa:I(474):Scan completed in 0.043000 seconds
+hitf:I(474):get scan result:1
+wpa:I(476):State: SCANNING -&amp;gt; ASSOCIATING
+wifid:I(477):[KW:]conn [连接参数],bssid:[BSSID],ssid:[私有网络]
+wifid:I(478):chan_ctxt_add: CTXT0,freq2437MHz,bw20MHz,pwr23dBm
+wifid:I(478):chan_reg_fix:VIF0,CTXT0,type3,ctxt_s0,nb_vif0
+wifid:I(479):mm_sta_add:vif 0,sta 0,status 0
+wifid:I(522):[KW:]auth_send:[连接参数]
+wifid:I(531):[KW:]sm_auth_handler:[连接参数] status code=0 tx status=0x80800000
+wifid:I(531):[KW:]assoc_req_send:[连接参数] seq_num=5
+wifid:I(595):[KW:]assoc_rsp:[连接参数]
+wifid:I(595):[KW:]mm_set_vif_state,vif=0,vif_type=0,is_active=1, aid=0xa,rssi=-47
+wpa:I(596):State: ASSOCIATING -&amp;gt; ASSOCIATED
+wpa:I(609):State: ASSOCIATED -&amp;gt; 4WAY_HANDSHAKE
+wpa:I(610):WPA: [密钥协商参数]
+wpa:I(625):State: 4WAY_HANDSHAKE -&amp;gt; 4WAY_HANDSHAKE
+hitf:I(628):add CCMP
+wpa:I(628):State: 4WAY_HANDSHAKE -&amp;gt; GROUP_HANDSHAKE
+hitf:I(629):add CCMP
+wpa:I(629):State: GROUP_HANDSHAKE -&amp;gt; COMPLETED
+ap0:cli:W(506):BK STA connected [私有网络]
+lwip:I(636):sta ip start
+lwip:I(664):[KW:]sta:DHCP_ACK received
+wifid:I(665):[KW:]me dhcp done vif:0
+ap0:lwip:I(544):sta ip start
+ap1:cli:W(545):BK STA got ip [局域网地址]
+ap0:xiaozhi:I(804):WIFI_READY: DHCP address assigned
+lwip:E(2013):ipv6_addr[0]: [IPv6 地址]
+CIF:I(2014):IPv6 DNS server 0: [IPv6 地址]
+CIF:I(2014):IPv6 gateway: [IPv6 地址]
+ap0:xiaozhi:I(2798):OTA response status=200
+ap0:xiaozhi:W(2805):ACTIVATION_PENDING (use your private binding console)
+lwip:E(3012):ipv6_addr[1]: [IPv6 地址]
+lwip:E(3013):ipv6_type[1] :0x6
+lwip:E(3013):ipv6_state[1] :0x30
+CIF:I(3013):IPv6 DNS server 0: [IPv6 地址]
+CIF:I(3013):IPv6 gateway: [IPv6 地址]
+ap0:xiaozhi:W(13430):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(24291):OTA response status=200
+ap1:xiaozhi:W(24298):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(34918):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(45598):OTA response status=200
+ap0:xiaozhi:W(45605):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(56213):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(67104):OTA response status=200
+ap0:xiaozhi:W(67111):ACTIVATION_PENDING (use your private binding console)
+ap1:xiaozhi:W(77734):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(88400):OTA response status=200
+ap0:xiaozhi:W(88408):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(101224):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(112375):OTA response status=200
+ap0:xiaozhi:W(112382):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(123207):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(134693):OTA response status=200
+ap0:xiaozhi:W(134700):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(145303):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(156153):OTA response status=200
+ap0:xiaozhi:W(156160):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(167013):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(177901):OTA response status=200
+ap1:xiaozhi:W(177909):ACTIVATION_PENDING (use your private binding console)
+ap0:xiaozhi:W(188507):activation request not accepted; waiting for updated OTA configuration
+ap0:xiaozhi:I(199560):OTA response status=200
+ap0:xiaozhi:W(199568):ACTIVATION_PENDING (use your private binding console)
+ap1:xiaozhi:I(201812):activation response status=200
+ap0:xiaozhi:I(212504):OTA response status=200
+ap1:xz_mqtt:I(213486):MQTT CONNACK accepted
+ap0:xz_mqtt:I(213702):MQTT server hello verified, signaling session closed
+ap0:xiaozhi:I(213702):probe finished result=0
+&lt;/code&gt;&lt;/pre&gt;
+&lt;/details&gt;
+&lt;p&gt;同一份私有固件还在已绑定状态下重新启动，第二次也收到服务端 hello 并正常结束会话。两个周期的时序分别保留在完整串口记录中。&lt;/p&gt;
+&lt;p&gt;这份重启复测记录中共有 2 条 &lt;code&gt;probe finished result=0&lt;/code&gt;，&lt;code&gt;ACTIVATION_PENDING&lt;/code&gt; 出现 0 次。&lt;/p&gt;
+&lt;details&gt;&lt;summary&gt;展开已绑定后重启的完整串口日志（已脱敏）&lt;/summary&gt;
+&lt;pre&gt;&lt;code&gt;[串口残片]811):WIFI_READY: DHCP address assigned
+ap0:xiaozhi:I(1610):OTA response status=200
+lwip:E(2011):ipv6_addr[0]: [IPv6 地址]
+CIF:I(2012):IPv6 DNS server 0: [IPv6 地址]
+CIF:I(2012):IPv6 gateway: [IPv6 地址]
+ap0:xz_mqtt:I(2261):MQTT CONNACK accepted
+ap1:xz_mqtt:I(2385):MQTT server hello verified, signaling session closed
+ap1:xiaozhi:I(2386):probe finished result=0
+lwip:E(3011):ipv6_addr[1]: [IPv6 地址]
+lwip:E(3012):ipv6_type[1] :0x6
+lwip:E(3012):ipv6_state[1] :0x30
+CIF:I(3012):IPv6 DNS server 0: [IPv6 地址]
+CIF:I(3012):IPv6 gateway: [IPv6 地址]
+reboot
+
+[串口残片]ef:I(5):ENV start address is 0x007FA000, size is 8192 bytes.
+ef:I(7):EasyFlash V4.1.0 is initialize success.
+I(10):driver_init: psram init ok
+sensor:W(10):uncali sdmadc value:[个体校准值]
+rwnx_cal_set_rfconfig(0x102) phy on; rf off
+cal:W(19):temp in otp is:[个体校准值]
+cal:E(113):load polar tab magic code error 0xffffffff
+xtal_cali:[个体校准值]
+cal:I(113):idx:[个体校准值],r:[个体校准值],xtal:[个体校准值],pwr_gain:[个体校准值]
+wifi:I(114):wifi inited(1) ret(0)
+[组件]:I(117):READY: BK7258 CP startup
+ap1:ef:I(0):ENV start address is 0x007FC000, size is 8192 bytes.
+ap0:ef:I(178):EasyFlash V4.1.0 is initialize success.
+ap1:WDRV:W(193):wdrv_tx_cmd_buffer_init, addr[0]=0x28011d88, pattern_addr=0x28011d84
+ap1:WDRV:W(193):wdrv_tx_cmd_buffer_init, addr[1]=0x280120a8, pattern_addr=0x280120a4
+ap1:WDRV:W(194):wdrv_tx_cmd_buffer_init, addr[2]=0x280123c8, pattern_addr=0x280123c4
+
+$wakeup
+bluetoot:W(323):bk_bluetooth_init bluetooth already initialised
+wakeup
+wifi:I(413):fast_connect
+wifid:I(423):mm_add_if_req: vif_idx=0, type=0, p2p=0, status=0
+wpa:I(430):State: DISCONNECTED -&amp;gt; INACTIVE
+wpa:I(431):State: INACTIVE -&amp;gt; DISCONNECTED
+wpa:I(432):update psk, scan pending 0
+wpa:I(432):State: DISCONNECTED -&amp;gt; INACTIVE
+wpa:I(434):Setting scan request: 0.000000 sec
+wpa:I(434):State: INACTIVE -&amp;gt; SCANNING
+wifid:I(436):[KW:]scanu_start_req:src_id=15,vif=0,dur=0,chan_cnt=1,ssid=[网络筛选信息],bssid=[BSSID]
+wifid:I(436):[KW:]ssid=[私有网络]
+wifid:I(436):[KW:]scanu_start_req:chan_idx=6
+os:I(443):psram:0x60700000,size:131072
+wifid:I(478):chan_unregister_once_req: VIF0,type=11
+wifid:I(479):[KW:]scanu_confirm:status=0,req_type=0,upload_cnt=3,recv_cnt=3,time=44293us,result=1,rfcli=0
+wpa:I(480):Scan completed in 0.042000 seconds
+hitf:I(480):get scan result:1
+wpa:I(482):State: SCANNING -&amp;gt; ASSOCIATING
+wifid:I(483):[KW:]conn [连接参数],bssid:[BSSID],ssid:[私有网络]
+wifid:I(484):chan_ctxt_add: CTXT0,freq2437MHz,bw20MHz,pwr23dBm
+wifid:I(484):chan_reg_fix:VIF0,CTXT0,type3,ctxt_s0,nb_vif0
+wifid:I(485):mm_sta_add:vif 0,sta 0,status 0
+wifid:I(527):[KW:]auth_send:[连接参数]
+wifid:I(534):[KW:]sm_auth_handler:[连接参数] status code=0 tx status=0x80800000
+wifid:I(534):[KW:]assoc_req_send:[连接参数] seq_num=5
+wifid:I(590):[KW:]assoc_rsp:[连接参数]
+wifid:I(590):[KW:]mm_set_vif_state,vif=0,vif_type=0,is_active=1, aid=0xc,rssi=-48
+wpa:I(591):State: ASSOCIATING -&amp;gt; ASSOCIATED
+wpa:I(604):State: ASSOCIATED -&amp;gt; 4WAY_HANDSHAKE
+wpa:I(604):WPA: [密钥协商参数]
+wpa:I(619):State: 4WAY_HANDSHAKE -&amp;gt; 4WAY_HANDSHAKE
+hitf:I(622):add CCMP
+wpa:I(622):State: 4WAY_HANDSHAKE -&amp;gt; GROUP_HANDSHAKE
+hitf:I(623):add CCMP
+wpa:I(623):State: GROUP_HANDSHAKE -&amp;gt; COMPLETED
+ap0:cli:W(502):BK STA connected [私有网络]
+lwip:I(630):sta ip start
+lwip:I(662):[KW:]sta:DHCP_ACK received
+wifid:I(663):[KW:]me dhcp done vif:0
+ap0:lwip:I(545):sta ip start
+ap1:cli:W(545):BK STA got ip [局域网地址]
+ap0:xiaozhi:I(811):WIFI_READY: DHCP address assigned
+ap0:xiaozhi:I(1813):OTA response status=200
+lwip:E(2014):ipv6_addr[0]: [IPv6 地址]
+CIF:I(2014):IPv6 DNS server 0: [IPv6 地址]
+CIF:I(2016):IPv6 gateway: [IPv6 地址]
+ap0:xz_mqtt:I(2274):MQTT CONNACK accepted
+ap0:xz_mqtt:I(2399):MQTT server hello verified, signaling session closed
+ap0:xiaozhi:I(2400):probe finished result=0
+lwip:E(3012):ipv6_addr[1]: [IPv6 地址]
+lwip:E(3013):ipv6_type[1] :0x6
+lwip:E(3013):ipv6_state[1] :0x30
+CIF:I(3013):IPv6 DNS server 0: [IPv6 地址]
+CIF:I(3013):IPv6 gateway: [IPv6 地址]
+&lt;/code&gt;&lt;/pre&gt;
+&lt;/details&gt;
+</description>
+        </item>
+        <item>
         <title>BK7258 原生 Windows 开发（五）创建开放热点并查询 SoftAP 状态</title>
         <link>https://clingyang.github.io/p/bk7258-softap/</link>
         <pubDate>Wed, 02 Dec 2026 00:05:00 +0800</pubDate>
@@ -317,12 +995,12 @@ cc1.exe: all warnings being treated as errors
 &lt;p&gt;启动日志中的 &lt;code&gt;READY&lt;/code&gt; 表示热点启动 API 已成功返回。若要在已经运行的板上查询当前状态，可以发送 &lt;code&gt;ap_cmd state&lt;/code&gt; 并附加换行（CRLF）。&lt;code&gt;ap_cmd&lt;/code&gt; 将命令转发给 AP，回复会列出 SSID、信道和加密方式。手机连接后还可检查分配到的 IP 和默认网关。文末的实测结论只列出本次实际完成的检查。&lt;/p&gt;
 &lt;h2 id=&#34;源码与相关篇目&#34;&gt;源码与相关篇目
 &lt;/h2&gt;&lt;p&gt;&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/bk7258-windows-demos.zip&#34; &gt;下载五个工程的完整源码 ZIP&lt;/a&gt;。源码包 SHA-256 为 &lt;code&gt;2bbcb691ee9a178bfa7da3c6ff0721109dbbf990378f2cc62d2b5a473e399086&lt;/code&gt;。&lt;/p&gt;
-&lt;p&gt;系列其他篇目：&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-windows-native/&#34; &gt;在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-serial-heartbeat/&#34; &gt;用串口心跳确认 CP 和 AP 均已启动&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-rtos-queue/&#34; &gt;用 RTOS 队列在两个线程之间传递消息&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-wifi-scan/&#34; &gt;扫描周围热点，读取信道与 RSSI&lt;/a&gt;。&lt;/p&gt;
+&lt;p&gt;系列其他篇目：&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-windows-native/&#34; &gt;在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-serial-heartbeat/&#34; &gt;用串口心跳确认 CP 和 AP 均已启动&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-rtos-queue/&#34; &gt;用 RTOS 队列在两个线程之间传递消息&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-wifi-scan/&#34; &gt;扫描周围热点，读取信道与 RSSI&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-xiaozhi/&#34; &gt;接入小智服务，验证应用层握手&lt;/a&gt;。&lt;/p&gt;
 &lt;h2 id=&#34;本次实板验证&#34;&gt;本次实板验证
 &lt;/h2&gt;&lt;p&gt;开发板报告 SoftAP 已启动，串口命令 ap_cmd state 返回热点名 BK7258-DEMO-1202、信道 11、cipher_type=NONE 和 CMDRSP:OK。Windows 独立扫描也在 2462 MHz 发现同名开放热点。&lt;/p&gt;
 &lt;p&gt;验证时间为 2026-12-02T01:37:08.992+08:00，板卡为 立创·实战派 BK7258，串口为 &lt;code&gt;COM10&lt;/code&gt;。本次所用 &lt;code&gt;all-app.bin&lt;/code&gt; 共 2,095,168 字节，SHA-256 为 &lt;code&gt;e05aa3d3d5a11a45498d6df0246565eac5a3301ae53bc7c7590afb172b8f3ff0&lt;/code&gt;。&lt;/p&gt;
 &lt;p&gt;&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/wifi_test_hotspot-uart.txt&#34; &gt;下载完整实板串口日志，已脱敏&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/wifi_test_hotspot-build.txt&#34; &gt;下载完整编译日志，已脱敏&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/wifi_test_hotspot-flash.txt&#34; &gt;下载完整烧录日志&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/wifi_test_hotspot-host-events.txt&#34; &gt;下载主机操作时间记录&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/wifi_test_hotspot-aircheck.txt&#34; &gt;下载Windows 无线扫描记录&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/wifi_test_hotspot-const-error.txt&#34; &gt;下载GCC 类型错误的独立复现记录&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;下面逐行摘自同一份串口记录。&lt;/p&gt;
+&lt;p&gt;下面逐行摘自主记录。&lt;/p&gt;
 &lt;pre&gt;&lt;code&gt;hotspot:I(114):READY: BK7258 CP startup
 wifid:I(491):[KW:]mm_set_vif_state,vif=1,vif_type=2,is_active=1, aid=0x0,rssi=0
 ap0:hotspot:I(382):READY: SoftAP ssid=BK7258-DEMO-1202 ip=192.168.188.1
@@ -701,12 +1379,12 @@ $&lt;/code&gt;&lt;/pre&gt;
 &lt;/div&gt;
 &lt;/div&gt;&lt;h2 id=&#34;源码与相关篇目&#34;&gt;源码与相关篇目
 &lt;/h2&gt;&lt;p&gt;&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/bk7258-windows-demos.zip&#34; &gt;下载五个工程的完整源码 ZIP&lt;/a&gt;。源码包 SHA-256 为 &lt;code&gt;2bbcb691ee9a178bfa7da3c6ff0721109dbbf990378f2cc62d2b5a473e399086&lt;/code&gt;。&lt;/p&gt;
-&lt;p&gt;系列其他篇目：&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-windows-native/&#34; &gt;在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-serial-heartbeat/&#34; &gt;用串口心跳确认 CP 和 AP 均已启动&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-rtos-queue/&#34; &gt;用 RTOS 队列在两个线程之间传递消息&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-softap/&#34; &gt;创建开放热点并查询 SoftAP 状态&lt;/a&gt;。&lt;/p&gt;
+&lt;p&gt;系列其他篇目：&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-windows-native/&#34; &gt;在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-serial-heartbeat/&#34; &gt;用串口心跳确认 CP 和 AP 均已启动&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-rtos-queue/&#34; &gt;用 RTOS 队列在两个线程之间传递消息&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-softap/&#34; &gt;创建开放热点并查询 SoftAP 状态&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-xiaozhi/&#34; &gt;接入小智服务，验证应用层握手&lt;/a&gt;。&lt;/p&gt;
 &lt;h2 id=&#34;本次实板验证&#34;&gt;本次实板验证
 &lt;/h2&gt;&lt;p&gt;串口在复位前后各记录到一次扫描完成，第一轮找到 6 个接入点，第二轮找到 8 个。14 条结果均保留了信道和 RSSI，信号强度从 -91 到 -49 dBm。周边网络名称已匿名化。&lt;/p&gt;
 &lt;p&gt;验证时间为 2026-12-02T01:38:10.105+08:00，板卡为 立创·实战派 BK7258，串口为 &lt;code&gt;COM10&lt;/code&gt;。本次所用 &lt;code&gt;all-app.bin&lt;/code&gt; 共 2,095,648 字节，SHA-256 为 &lt;code&gt;dfe955c9868b8095b3a7131951b4fa8ed5dfc08e599fbebecd8c20a597951999&lt;/code&gt;。&lt;/p&gt;
 &lt;p&gt;&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/wifi_scan-uart.txt&#34; &gt;下载完整实板串口日志，已脱敏&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/wifi_scan-build.txt&#34; &gt;下载完整编译日志，已脱敏&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/wifi_scan-flash.txt&#34; &gt;下载完整烧录日志&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/wifi_scan-host-events.txt&#34; &gt;下载主机操作时间记录&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;下面逐行摘自同一份串口记录。&lt;/p&gt;
+&lt;p&gt;下面逐行摘自主记录。&lt;/p&gt;
 &lt;pre&gt;&lt;code&gt;ap0:wifi_sca:I(2210):scan complete, AP count=6
 ap0:wifi_sca:I(2210):SSID=[网络1] channel=6 RSSI=-50 dBm
 ap0:wifi_sca:I(2211):SSID=[网络2] channel=4 RSSI=-58 dBm
@@ -1089,12 +1767,12 @@ wifid:I(2339):[KW:]mm_remove_if: vif0
 &lt;/table&gt;
 &lt;h2 id=&#34;源码与相关篇目&#34;&gt;源码与相关篇目
 &lt;/h2&gt;&lt;p&gt;&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/bk7258-windows-demos.zip&#34; &gt;下载五个工程的完整源码 ZIP&lt;/a&gt;。源码包 SHA-256 为 &lt;code&gt;2bbcb691ee9a178bfa7da3c6ff0721109dbbf990378f2cc62d2b5a473e399086&lt;/code&gt;。&lt;/p&gt;
-&lt;p&gt;系列其他篇目：&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-windows-native/&#34; &gt;在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-serial-heartbeat/&#34; &gt;用串口心跳确认 CP 和 AP 均已启动&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-wifi-scan/&#34; &gt;扫描周围热点，读取信道与 RSSI&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-softap/&#34; &gt;创建开放热点并查询 SoftAP 状态&lt;/a&gt;。&lt;/p&gt;
+&lt;p&gt;系列其他篇目：&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-windows-native/&#34; &gt;在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-serial-heartbeat/&#34; &gt;用串口心跳确认 CP 和 AP 均已启动&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-wifi-scan/&#34; &gt;扫描周围热点，读取信道与 RSSI&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-softap/&#34; &gt;创建开放热点并查询 SoftAP 状态&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-xiaozhi/&#34; &gt;接入小智服务，验证应用层握手&lt;/a&gt;。&lt;/p&gt;
 &lt;h2 id=&#34;本次实板验证&#34;&gt;本次实板验证
 &lt;/h2&gt;&lt;p&gt;实板复位后报告队列深度为 4，生产周期为 1000 ms。序号 1 至 16 均有对应的发送和接收记录，消费时的消息年龄均为 0 ms。&lt;/p&gt;
 &lt;p&gt;验证时间为 2026-12-02T01:36:10.129+08:00，板卡为 立创·实战派 BK7258，串口为 &lt;code&gt;COM10&lt;/code&gt;。本次所用 &lt;code&gt;all-app.bin&lt;/code&gt; 共 2,095,424 字节，SHA-256 为 &lt;code&gt;ba31cf03127ec4669fae7e3673a430a856db7dc0f2a7620406c2f32a865c79aa&lt;/code&gt;。&lt;/p&gt;
 &lt;p&gt;&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/rtos_queue-uart.txt&#34; &gt;下载完整实板串口日志，已脱敏&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/rtos_queue-build.txt&#34; &gt;下载完整编译日志，已脱敏&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/rtos_queue-flash.txt&#34; &gt;下载完整烧录日志&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/rtos_queue-host-events.txt&#34; &gt;下载主机操作时间记录&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;下面逐行摘自同一份串口记录。&lt;/p&gt;
+&lt;p&gt;下面逐行摘自主记录。&lt;/p&gt;
 &lt;pre&gt;&lt;code&gt;ap0:rtos_que:I(1356):producer sent seq=2
 ap1:rtos_que:I(1356):consumer received seq=2 age_ms=0
 ap0:rtos_que:I(2356):producer sent seq=3
@@ -1376,12 +2054,12 @@ ap1:rtos_que:I(15352):consumer received seq=16 age_ms=0
 &lt;p&gt;实板日志将标签截断为 &lt;code&gt;hello_he&lt;/code&gt;。筛选 &lt;code&gt;count=&lt;/code&gt; 或 &lt;code&gt;hello_he&lt;/code&gt; 可以找到心跳并排除网络后台日志。如果出现 &lt;code&gt;heartbeat task creation failed&lt;/code&gt;，说明 AP 已完成初始化，下一步应查任务栈和任务控制块可用的堆空间。如果只能看到 CP 的启动行，先检查后续是否有 AP 启动请求或 AP 初始化的错误，并核对打包的完整镜像来自 &lt;code&gt;hello_heartbeat&lt;/code&gt; 目录。如果只有连续的 &lt;code&gt;count&lt;/code&gt;，通常是串口助手打开时启动提示已经过去。&lt;/p&gt;
 &lt;h2 id=&#34;源码与相关篇目&#34;&gt;源码与相关篇目
 &lt;/h2&gt;&lt;p&gt;&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/bk7258-windows-demos.zip&#34; &gt;下载五个工程的完整源码 ZIP&lt;/a&gt;。源码包 SHA-256 为 &lt;code&gt;2bbcb691ee9a178bfa7da3c6ff0721109dbbf990378f2cc62d2b5a473e399086&lt;/code&gt;。&lt;/p&gt;
-&lt;p&gt;系列其他篇目：&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-windows-native/&#34; &gt;在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-rtos-queue/&#34; &gt;用 RTOS 队列在两个线程之间传递消息&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-wifi-scan/&#34; &gt;扫描周围热点，读取信道与 RSSI&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-softap/&#34; &gt;创建开放热点并查询 SoftAP 状态&lt;/a&gt;。&lt;/p&gt;
+&lt;p&gt;系列其他篇目：&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-windows-native/&#34; &gt;在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-rtos-queue/&#34; &gt;用 RTOS 队列在两个线程之间传递消息&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-wifi-scan/&#34; &gt;扫描周围热点，读取信道与 RSSI&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-softap/&#34; &gt;创建开放热点并查询 SoftAP 状态&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-xiaozhi/&#34; &gt;接入小智服务，验证应用层握手&lt;/a&gt;。&lt;/p&gt;
 &lt;h2 id=&#34;本次实板验证&#34;&gt;本次实板验证
 &lt;/h2&gt;&lt;p&gt;实板复位后，CP 和 AP 都打印了 READY。随后连续记录到 count=1 至 15，每条 elapsed_ms 都是 1000。&lt;/p&gt;
 &lt;p&gt;验证时间为 2026-12-02T01:35:10.902+08:00，板卡为 立创·实战派 BK7258，串口为 &lt;code&gt;COM10&lt;/code&gt;。本次所用 &lt;code&gt;all-app.bin&lt;/code&gt; 共 2,095,008 字节，SHA-256 为 &lt;code&gt;aa3b96774550fdf8052a11ef31550b33044be1fb6f3940a6a81252e6cc2f1f4f&lt;/code&gt;。&lt;/p&gt;
 &lt;p&gt;&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/hello_heartbeat-uart.txt&#34; &gt;下载完整实板串口日志，已脱敏&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/hello_heartbeat-build.txt&#34; &gt;下载完整编译日志，已脱敏&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/hello_heartbeat-flash.txt&#34; &gt;下载完整烧录日志&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/hello_heartbeat-host-events.txt&#34; &gt;下载主机操作时间记录&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;下面逐行摘自同一份串口记录。&lt;/p&gt;
+&lt;p&gt;下面逐行摘自主记录。&lt;/p&gt;
 &lt;pre&gt;&lt;code&gt;ap0:hello_he:I(1351):count=1 elapsed_ms=1000
 ap0:hello_he:I(2351):count=2 elapsed_ms=1000
 ap0:hello_he:I(3351):count=3 elapsed_ms=1000
@@ -1809,6 +2487,12 @@ ap0:hello_he:I(15351):count=15 elapsed_ms=1000
 &lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;10
 &lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;11
 &lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;12
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;13
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;14
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;15
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;16
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;17
+&lt;/span&gt;&lt;span class=&#34;lnt&#34;&gt;18
 &lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/td&gt;
 &lt;td class=&#34;lntd&#34;&gt;
 &lt;pre tabindex=&#34;0&#34; class=&#34;chroma&#34;&gt;&lt;code class=&#34;language-powershell&#34; data-lang=&#34;powershell&#34;&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nv&#34;&gt;$tool&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;s1&#34;&gt;&amp;#39;D:\BK\tools\bk_loader\bk_loader.exe&amp;#39;&lt;/span&gt;
@@ -1816,24 +2500,31 @@ ap0:hello_he:I(15351):count=15 elapsed_ms=1000
 &lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nv&#34;&gt;$backup&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;nb&#34;&gt;Join-Path&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$env:LOCALAPPDATA&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;s1&#34;&gt;&amp;#39;BK7258-backup-&amp;#39;&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;+&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nb&#34;&gt;Get-Date&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-Format&lt;/span&gt; &lt;span class=&#34;nb&#34;&gt;yyyyMMdd-HHmmss&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;))&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;k&#34;&gt;foreach&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nv&#34;&gt;$run&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;in&lt;/span&gt; &lt;span class=&#34;s1&#34;&gt;&amp;#39;first&amp;#39;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;s1&#34;&gt;&amp;#39;second&amp;#39;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nv&#34;&gt;$out&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;nb&#34;&gt;New-Item&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-ItemType&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;Directory&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-Path&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nb&#34;&gt;Join-Path&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$backup&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$run&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-Force&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;p&#34;&gt;&amp;amp;&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$tool&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;read&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;-portnum&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$port&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;-baudrate&lt;/span&gt; &lt;span class=&#34;mf&#34;&gt;1000000&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;-reset_type&lt;/span&gt; &lt;span class=&#34;mf&#34;&gt;0&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;-getbus_times&lt;/span&gt; &lt;span class=&#34;mf&#34;&gt;30&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;-chip_all&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;-reboot&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;-&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;-out_path&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$out&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;FullName&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;nv&#34;&gt;$opts&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;vm&#34;&gt;@&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;s1&#34;&gt;&amp;#39;read&amp;#39;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;s1&#34;&gt;&amp;#39;--portnum&amp;#39;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;nv&#34;&gt;$port&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;s1&#34;&gt;&amp;#39;--baudrate&amp;#39;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;mf&#34;&gt;1000000&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;s1&#34;&gt;&amp;#39;--reset_type&amp;#39;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;mf&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;s1&#34;&gt;&amp;#39;--getbus_times&amp;#39;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;mf&#34;&gt;30&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;s1&#34;&gt;&amp;#39;--chip_all&amp;#39;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;s1&#34;&gt;&amp;#39;--out_path&amp;#39;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;nv&#34;&gt;$out&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;FullName&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nv&#34;&gt;$run&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-eq&lt;/span&gt; &lt;span class=&#34;s1&#34;&gt;&amp;#39;second&amp;#39;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$opts&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;+=&lt;/span&gt; &lt;span class=&#34;s1&#34;&gt;&amp;#39;--reboot&amp;#39;&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;p&#34;&gt;&amp;amp;&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$tool&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;@opts&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nv&#34;&gt;$LASTEXITCODE&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;throw&lt;/span&gt; &lt;span class=&#34;s2&#34;&gt;&amp;#34;BKFIL 读整片失败：&lt;/span&gt;&lt;span class=&#34;nv&#34;&gt;$run&lt;/span&gt;&lt;span class=&#34;s2&#34;&gt;&amp;#34;&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nv&#34;&gt;$images&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;vm&#34;&gt;@&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nb&#34;&gt;Get-ChildItem&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-Path&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$backup&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-File&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-Recurse&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-Filter&lt;/span&gt; &lt;span class=&#34;s1&#34;&gt;&amp;#39;*.bin&amp;#39;&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nv&#34;&gt;$images&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;.&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;Count&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-ne&lt;/span&gt; &lt;span class=&#34;mf&#34;&gt;2&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt; &lt;span class=&#34;k&#34;&gt;throw&lt;/span&gt; &lt;span class=&#34;s1&#34;&gt;&amp;#39;未得到两份备份，请检查输出目录&amp;#39;&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nv&#34;&gt;$images&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;|&lt;/span&gt; &lt;span class=&#34;nb&#34;&gt;Select-Object&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;Length&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;,&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;FullName&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nv&#34;&gt;$images&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;|&lt;/span&gt; &lt;span class=&#34;nb&#34;&gt;Get-FileHash&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-Algorithm&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;SHA256&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nv&#34;&gt;$hashes&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;=&lt;/span&gt; &lt;span class=&#34;vm&#34;&gt;@&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nv&#34;&gt;$images&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;|&lt;/span&gt; &lt;span class=&#34;nb&#34;&gt;Get-FileHash&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;-Algorithm&lt;/span&gt; &lt;span class=&#34;n&#34;&gt;SHA256&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;k&#34;&gt;if&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;(&lt;/span&gt;&lt;span class=&#34;nv&#34;&gt;$images&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mf&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;].&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;Length&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-ne&lt;/span&gt; &lt;span class=&#34;mf&#34;&gt;8388608&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-or&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$images&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mf&#34;&gt;1&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;].&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;Length&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-ne&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$images&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mf&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;].&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;Length&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-or&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$hashes&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mf&#34;&gt;0&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;].&lt;/span&gt;&lt;span class=&#34;py&#34;&gt;Hash&lt;/span&gt; &lt;span class=&#34;o&#34;&gt;-ne&lt;/span&gt; &lt;span class=&#34;nv&#34;&gt;$hashes&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;[&lt;/span&gt;&lt;span class=&#34;mf&#34;&gt;1&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;].&lt;/span&gt;&lt;span class=&#34;n&#34;&gt;Hash&lt;/span&gt;&lt;span class=&#34;p&#34;&gt;)&lt;/span&gt; &lt;span class=&#34;p&#34;&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;    &lt;span class=&#34;k&#34;&gt;throw&lt;/span&gt; &lt;span class=&#34;s1&#34;&gt;&amp;#39;完整性检查失败，请保留原板现场&amp;#39;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;p&#34;&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class=&#34;line&#34;&gt;&lt;span class=&#34;cl&#34;&gt;&lt;span class=&#34;nv&#34;&gt;$hashes&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
 &lt;/div&gt;
 &lt;/div&gt;&lt;p&gt;实板的两次读取各得到 &lt;strong&gt;8,388,608 字节&lt;/strong&gt;，两份文件的 SHA-256 一致。烧录程序将心跳固件写入后，关闭工具占用的端口，以 115200、8N1 打开 UART0 并复位，观察下面这块板的连续计数。&lt;/p&gt;
+&lt;p&gt;五个例程全部验收后，我们把最初的备份从地址 &lt;code&gt;0x0&lt;/code&gt; 写回，再从 BootROM 读出整片 Flash。恢复后的 8,388,608 字节与测试前两份备份的 SHA-256 完全一致。这里核对的是包括应用、配置和射频存储区在内的整片内容。&lt;/p&gt;
 &lt;h2 id=&#34;源码与相关篇目&#34;&gt;源码与相关篇目
 &lt;/h2&gt;&lt;p&gt;&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/bk7258-windows-demos.zip&#34; &gt;下载五个工程的完整源码 ZIP&lt;/a&gt;。源码包 SHA-256 为 &lt;code&gt;2bbcb691ee9a178bfa7da3c6ff0721109dbbf990378f2cc62d2b5a473e399086&lt;/code&gt;。&lt;/p&gt;
-&lt;p&gt;系列其他篇目：&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-serial-heartbeat/&#34; &gt;用串口心跳确认 CP 和 AP 均已启动&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-rtos-queue/&#34; &gt;用 RTOS 队列在两个线程之间传递消息&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-wifi-scan/&#34; &gt;扫描周围热点，读取信道与 RSSI&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-softap/&#34; &gt;创建开放热点并查询 SoftAP 状态&lt;/a&gt;。&lt;/p&gt;
+&lt;p&gt;系列其他篇目：&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-serial-heartbeat/&#34; &gt;用串口心跳确认 CP 和 AP 均已启动&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-rtos-queue/&#34; &gt;用 RTOS 队列在两个线程之间传递消息&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-wifi-scan/&#34; &gt;扫描周围热点，读取信道与 RSSI&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-softap/&#34; &gt;创建开放热点并查询 SoftAP 状态&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/p/bk7258-xiaozhi/&#34; &gt;接入小智服务，验证应用层握手&lt;/a&gt;。&lt;/p&gt;
 &lt;h2 id=&#34;本次实板验证&#34;&gt;本次实板验证
 &lt;/h2&gt;&lt;p&gt;实板复位后，CP 和 AP 都打印了 READY。随后连续记录到 count=1 至 15，每条 elapsed_ms 都是 1000。&lt;/p&gt;
 &lt;p&gt;验证时间为 2026-12-02T01:35:10.902+08:00，板卡为 立创·实战派 BK7258，串口为 &lt;code&gt;COM10&lt;/code&gt;。本次所用 &lt;code&gt;all-app.bin&lt;/code&gt; 共 2,095,008 字节，SHA-256 为 &lt;code&gt;aa3b96774550fdf8052a11ef31550b33044be1fb6f3940a6a81252e6cc2f1f4f&lt;/code&gt;。&lt;/p&gt;
 &lt;p&gt;&lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/hello_heartbeat-uart.txt&#34; &gt;下载完整实板串口日志，已脱敏&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/hello_heartbeat-build.txt&#34; &gt;下载完整编译日志，已脱敏&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/hello_heartbeat-flash.txt&#34; &gt;下载完整烧录日志&lt;/a&gt; · &lt;a class=&#34;link&#34; href=&#34;https://clingyang.github.io/downloads/bk7258/logs/hello_heartbeat-host-events.txt&#34; &gt;下载主机操作时间记录&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;下面逐行摘自同一份串口记录。&lt;/p&gt;
+&lt;p&gt;下面逐行摘自主记录。&lt;/p&gt;
 &lt;pre&gt;&lt;code&gt;ap0:hello_he:I(1351):count=1 elapsed_ms=1000
 ap0:hello_he:I(2351):count=2 elapsed_ms=1000
 ap0:hello_he:I(3351):count=3 elapsed_ms=1000

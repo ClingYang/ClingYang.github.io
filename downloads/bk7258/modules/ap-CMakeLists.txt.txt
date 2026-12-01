@@ -1,0 +1,12 @@
+set(sources ap_main.c xz_tls.c xz_http.c xz_protocol.c mqtt_probe.c
+    mqtt_packet/MQTTConnectClient.c mqtt_packet/MQTTPacket.c mqtt_packet/MQTTSerializePublish.c)
+set(private_dirs .)
+if(DEFINED ENV{BK_PRIVATE_CONFIG} AND NOT "$ENV{BK_PRIVATE_CONFIG}" STREQUAL "")
+    file(TO_CMAKE_PATH "$ENV{BK_PRIVATE_CONFIG}" private_dir)
+    if(NOT EXISTS "${private_dir}/xiaozhi_config.local.h")
+        message(FATAL_ERROR "BK_PRIVATE_CONFIG must contain xiaozhi_config.local.h")
+    endif()
+    list(PREPEND private_dirs "${private_dir}")
+endif()
+armino_component_register(SRCS "${sources}" INCLUDE_DIRS "${private_dirs}" PRIV_REQUIRES
+    bk_init bk_rtos bk_wifi bk_netif psa_mbedtls json easy_flash)

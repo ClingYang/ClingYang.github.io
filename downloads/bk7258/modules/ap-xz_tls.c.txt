@@ -1,0 +1,168 @@
+#include "xz_tls.h"
+#include "xz_settings.h"
+#include <stdint.h>
+#include <components/app_time_intf.h>
+#include <components/log.h>
+#include <driver/trng.h>
+#include <os/os.h>
+#include "mbedtls/ctr_drbg.h"
+#include "mbedtls/net_sockets.h"
+#include "mbedtls/ssl.h"
+#include "mbedtls/x509_crt.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static const char public_roots[] =
+#include "public_roots.inc"
+;
+
+struct xz_tls {
+    mbedtls_net_context socket;
+    mbedtls_ssl_context ssl;
+    mbedtls_ssl_config config;
+    mbedtls_x509_crt roots;
+    mbedtls_ctr_drbg_context rng;
+    user_datetime_t utc;
+    uint32_t started, timeout;
+};
+
+static int entropy(void *unused, unsigned char *buf, size_t len)
+{
+    (void)unused;
+    return bk_fill_rand(buf, len);
+}
+
+/* This SDK profile disables the mbedTLS calendar checks. Add them without
+ * clearing any result of the built-in chain and hostname verification. */
+static int verify_dates(void *utc_ptr, mbedtls_x509_crt *crt, int depth, uint32_t *flags)
+{
+    (void)depth;
+    const user_datetime_t *utc = utc_ptr;
+    int now[] = {utc->year, utc->month, utc->mday, utc->hour, utc->minute, utc->second};
+    const mbedtls_x509_time *bounds[] = {&crt->valid_from, &crt->valid_to};
+    for (int bound = 0; bound < 2; ++bound) {
+        const mbedtls_x509_time *t = bounds[bound];
+        int date[] = {t->year, t->mon, t->day, t->hour, t->min, t->sec};
+        for (int field = 0; field < 6; ++field) {
+            if (now[field] == date[field]) continue;
+            if (bound == 0 && now[field] < date[field]) *flags |= MBEDTLS_X509_BADCERT_FUTURE;
+            if (bound == 1 && now[field] > date[field]) *flags |= MBEDTLS_X509_BADCERT_EXPIRED;
+            break;
+        }
+    }
+    return 0;
+}
+
+void xz_tls_start_deadline(xz_tls_t *t, unsigned timeout_ms)
+{
+    t->started = rtos_get_time();
+    t->timeout = timeout_ms;
+}
+
+static int pending(int rc)
+{
+    return rc == MBEDTLS_ERR_SSL_WANT_READ || rc == MBEDTLS_ERR_SSL_WANT_WRITE;
+}
+
+void xz_tls_close(xz_tls_t *t)
+{
+    if (!t) return;
+    mbedtls_net_free(&t->socket);
+    mbedtls_ssl_free(&t->ssl);
+    mbedtls_ssl_config_free(&t->config);
+    mbedtls_x509_crt_free(&t->roots);
+    mbedtls_ctr_drbg_free(&t->rng);
+    free(t);
+}
+
+int xz_tls_open(const char *host, unsigned port, xz_tls_t **out)
+{
+    *out = NULL;
+    if (!host || !*host || !port || port > 65535) return -1;
+    user_datetime_t utc = {0};
+    if (app_time_datetime_get(&utc) || utc.year < 2024) {
+        BK_LOGE("xiaozhi", "UTC clock is not synchronized\r\n");
+        return -1;
+    }
+    xz_tls_t *t = calloc(1, sizeof(*t));
+    if (!t) return -1;
+    mbedtls_net_init(&t->socket);
+    mbedtls_ssl_init(&t->ssl);
+    mbedtls_ssl_config_init(&t->config);
+    mbedtls_x509_crt_init(&t->roots);
+    mbedtls_ctr_drbg_init(&t->rng);
+    const char *ca = XZ_PRIVATE_CA_PEM[0] ? XZ_PRIVATE_CA_PEM : public_roots;
+    char service[6];
+    snprintf(service, sizeof(service), "%u", port);
+    int rc = mbedtls_x509_crt_parse(&t->roots, (const unsigned char *)ca, strlen(ca) + 1);
+    if (rc) goto failed;
+    rc = mbedtls_ctr_drbg_seed(&t->rng, entropy, NULL, (const unsigned char *)"BK7258-XZ", 9);
+    if (rc) goto failed;
+    rc = mbedtls_ssl_config_defaults(&t->config, MBEDTLS_SSL_IS_CLIENT,
+                                     MBEDTLS_SSL_TRANSPORT_STREAM, MBEDTLS_SSL_PRESET_DEFAULT);
+    if (rc) goto failed;
+    mbedtls_ssl_conf_authmode(&t->config, MBEDTLS_SSL_VERIFY_REQUIRED);
+    mbedtls_ssl_conf_ca_chain(&t->config, &t->roots, NULL);
+    t->utc = utc;
+    mbedtls_ssl_conf_verify(&t->config, verify_dates, &t->utc);
+    mbedtls_ssl_conf_rng(&t->config, mbedtls_ctr_drbg_random, &t->rng);
+    if ((rc = mbedtls_ssl_setup(&t->ssl, &t->config))) goto failed;
+    if ((rc = mbedtls_ssl_set_hostname(&t->ssl, host))) goto failed;
+    if ((rc = mbedtls_net_connect(&t->socket, host, service, MBEDTLS_NET_PROTO_TCP))) goto failed;
+    if ((rc = mbedtls_net_set_nonblock(&t->socket))) goto failed;
+    mbedtls_ssl_set_bio(&t->ssl, &t->socket, mbedtls_net_send, mbedtls_net_recv, NULL);
+    xz_tls_start_deadline(t, 15000);
+    while (pending(rc = mbedtls_ssl_handshake(&t->ssl))) {
+        if (rtos_get_time() - t->started >= t->timeout) goto failed;
+        rtos_delay_milliseconds(10);
+    }
+    if (rc || mbedtls_ssl_get_verify_result(&t->ssl)) goto failed;
+    xz_tls_start_deadline(t, 10000);
+    *out = t;
+    return 0;
+failed:
+    BK_LOGE("xiaozhi", "TLS connect/validation failed rc=%d flags=%lx\r\n", rc,
+            (unsigned long)mbedtls_ssl_get_verify_result(&t->ssl));
+    xz_tls_close(t);
+    return -1;
+}
+
+int xz_tls_read(xz_tls_t *t, void *data, size_t size)
+{
+    while (rtos_get_time() - t->started < t->timeout) {
+        int rc = mbedtls_ssl_read(&t->ssl, data, size);
+        if (rc == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) return 0;
+        if (!pending(rc)) return rc;
+        rtos_delay_milliseconds(10);
+    }
+    return MBEDTLS_ERR_SSL_TIMEOUT;
+}
+
+int xz_tls_read_exact(xz_tls_t *t, void *data, size_t size)
+{
+    unsigned char *p = data;
+    while (size) {
+        int rc = xz_tls_read(t, p, size);
+        if (rc <= 0) return -1;
+        p += rc;
+        size -= rc;
+    }
+    return 0;
+}
+
+int xz_tls_write_all(xz_tls_t *t, const void *data, size_t size)
+{
+    const unsigned char *p = data;
+    while (size && rtos_get_time() - t->started < t->timeout) {
+        int rc = mbedtls_ssl_write(&t->ssl, p, size < 2048 ? size : 2048);
+        if (pending(rc)) {
+            rtos_delay_milliseconds(10);
+            continue;
+        }
+        if (rc <= 0) return -1;
+        p += rc;
+        size -= rc;
+    }
+    return size ? -1 : 0;
+}
