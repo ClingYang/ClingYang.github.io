@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="扫描周围热点，读取信道与 RSSI，附完整工程源码、构建记录和实板串口日志。">
+<title>BK7258 原生 Windows 开发（四）扫描周围热点，读取信道与 RSSI</title>
+
+<link rel='canonical' href='https://clingyang.github.io/p/bk7258-wifi-scan/'>
+
+<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="BK7258 原生 Windows 开发（四）扫描周围热点，读取信道与 RSSI">
+<meta property='og:description' content="扫描周围热点，读取信道与 RSSI，附完整工程源码、构建记录和实板串口日志。">
+<meta property='og:url' content='https://clingyang.github.io/p/bk7258-wifi-scan/'>
+<meta property='og:site_name' content='CLing'>
+<meta property='og:type' content='article'><meta property='article:section' content='Post' /><meta property='article:tag' content='BK7258' /><meta property='article:tag' content='Armino' /><meta property='article:tag' content='Windows' /><meta property='article:published_time' content='2026-12-02T00:04:00&#43;08:00'/><meta property='article:modified_time' content='2026-12-02T01:44:07&#43;08:00'/>
+<meta name="twitter:title" content="BK7258 原生 Windows 开发（四）扫描周围热点，读取信道与 RSSI">
+<meta name="twitter:description" content="扫描周围热点，读取信道与 RSSI，附完整工程源码、构建记录和实板串口日志。">
+    </head>
+    <body class="
+    article-page
+    ">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended"><aside class="sidebar left-sidebar sticky ">
+    <button class="hamburger hamburger--spin" type="button" id="toggle-menu" aria-label="切换菜单">
+        <span class="hamburger-box">
+            <span class="hamburger-inner"></span>
+        </span>
+    </button>
+
+    <header>
+        
+            
+            <figure class="site-avatar">
+                <a href="/">
+                
+                    
+                    
+                    
+                        
+                        <img src="/img/avatar_hu1200063259539398638.png" width="300"
+                            height="290" class="site-logo" loading="lazy" alt="Avatar">
+                    
+                
+                </a>
+                
+                    <span class="emoji">🏀</span>
+                
+            </figure>
+            
+        
+        
+        <div class="site-meta">
+            <h1 class="site-name"><a href="/">CLing</a></h1>
+            <h2 class="site-description">你好 欢迎来到我的博客</h2>
+        </div>
+    </header><ol class="menu" id="main-menu">
+        
+        
+        
+        <li >
+            <a href='/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-home" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <polyline points="5 12 3 12 12 3 21 12 19 12" />
+  <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
+  <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
+</svg>
+
+
+
+                
+                <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/%E5%85%B3%E4%BA%8E/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-user" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="7" r="4" />
+  <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+</svg>
+
+
+
+                
+                <span>关于</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/archives/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-archive" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <rect x="3" y="4" width="18" height="4" rx="2" />
+  <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10" />
+  <line x1="10" y1="12" x2="14" y2="12" />
+</svg>
+
+
+
+                
+                <span>档案</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/%E6%8A%80%E6%9C%AF%E9%93%BE%E6%8E%A5/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
+  <path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" />
+</svg>
+
+
+
+                
+                <span>技术链接</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/search/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-search" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="10" cy="10" r="7" />
+  <line x1="21" y1="21" x2="15" y2="15" />
+</svg>
+
+
+
+                
+                <span>搜索</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/web-flash/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
+  <path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" />
+</svg>
+
+
+
+                
+                <span>网页烧录</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/excel/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>Excel教程</span>
+            </a>
+        </li>
+        
+        <li class="menu-bottom-section">
+            <ol class="menu">
+
+                
+                    <li id="dark-mode-toggle">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-left" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="8" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg>
+
+
+
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-right" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="16" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg>
+
+
+
+                        <span>暗色模式</span>
+                    </li>
+                
+            </ol>
+        </li>
+    </ol>
+</aside>
+
+    <aside class="sidebar right-sidebar sticky">
+        
+            
+                
+    <section class="widget archives">
+        <div class="widget-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+        </div>
+        <h2 class="widget-title section-title">目录</h2>
+        
+        <div class="widget--toc">
+            <nav id="TableOfContents">
+  <ol>
+    <li><a href="#一次扫描怎样完成">一次扫描怎样完成</a></li>
+    <li><a href="#完整的应用代码">完整的应用代码</a></li>
+    <li><a href="#结果表由谁释放">结果表由谁释放</a></li>
+    <li><a href="#windows-下编译">Windows 下编译</a></li>
+    <li><a href="#从日志判断停在哪一步">从日志判断停在哪一步</a></li>
+    <li><a href="#cp-启动入口">CP 启动入口</a></li>
+    <li><a href="#源码与相关篇目">源码与相关篇目</a></li>
+    <li><a href="#本次实板验证">本次实板验证</a></li>
+  </ol>
+</nav>
+        </div>
+    </section>
+
+            
+        
+    </aside>
+
+
+            <main class="main full-width">
+    <article class="main-article">
+    <header class="article-header">
+
+    <div class="article-details">
+    
+    <header class="article-category">
+        
+            <a href="/categories/%E5%8D%95%E7%89%87%E6%9C%BA/" >
+                单片机
+            </a>
+        
+    </header>
+    
+
+    <div class="article-title-wrapper">
+        <h2 class="article-title">
+            <a href="/p/bk7258-wifi-scan/">BK7258 原生 Windows 开发（四）扫描周围热点，读取信道与 RSSI</a>
+        </h2>
+    
+        
+        <h3 class="article-subtitle">
+            扫描周围热点，读取信道与 RSSI，附完整工程源码、构建记录和实板串口日志。
+        </h3>
+        
+    </div>
+
+    
+    
+    
+    
+    <footer class="article-time">
+        
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-calendar-time" width="56" height="56" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M11.795 21h-6.795a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4" />
+  <circle cx="18" cy="18" r="4" />
+  <path d="M15 3v4" />
+  <path d="M7 3v4" />
+  <path d="M3 11h16" />
+  <path d="M18 16.496v1.504l1 1" />
+</svg>
+                <time class="article-time--published">2026-12-02</time>
+            </div>
+        
+
+        
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-clock" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15 15" />
+</svg>
+
+
+
+                <time class="article-time--reading">
+                    阅读时长: 5 分钟
+                </time>
+            </div>
+        
+    </footer>
+    
+
+    
+</div>
+
+</header>
+
+    <section class="article-content">
+    
+    
+    <p>BK7258 上电后可以先回答一个很实用的问题：板子所在的位置能收到哪些 Wi-Fi 热点？这一篇让它扫描一次，在串口逐条输出网络名、信道和 RSSI。整个过程无需 Wi-Fi 密码，程序也不会发起连接。看见信号很弱的路由器、识别实验台旁的测试热点，都可以从这张列表开始。</p>
+<h2 id="一次扫描怎样完成">一次扫描怎样完成
+</h2><p>工程名为 <code>wifi_scan</code>，基于博通 Armino SMP <code>release/v3.1.1.10</code>（<code>398cab28</code>）。工程目录中的 <code>ap</code> 指 Application Processor（应用处理器），串口结果中的 AP 指 Access Point（无线接入点）。两者使用同一个缩写。</p>
+<p>CPU0 首先运行 <code>cp/cp_main.c</code>，完成系统初始化并启动应用处理器。<code>ap/ap_main.c</code> 调用 <code>bk_init()</code>，注册 <code>EVENT_MOD_WIFI</code> 模块的 <code>EVENT_WIFI_SCAN_DONE</code> 事件，然后调用 <code>bk_wifi_scan_start(NULL)</code>。这里传入 <code>NULL</code> 让驱动按默认参数扫描周围热点，无需预先指定 SSID。</p>
+<p>扫描需要时间。<code>bk_wifi_scan_start()</code> 返回成功，表示驱动接受了请求。扫描真正结束时，事件回调释放一个信号量，正在等待的应用线程才读取结果。信号量初值为 0，上限为 1，即使回调早于应用线程开始等待，通知也能保留一次。逐条打印在应用线程完成，事件线程可以继续处理其他消息。<a class="link" href="https://gitee.com/bekencorp/bk_avdk_smp/blob/release/v3.1.1.10/ap/include/modules/wifi.h"  target="_blank" rel="noopener"
+    >同版 SDK 扫描 API</a></p>
+<h2 id="完整的应用代码">完整的应用代码
+</h2><p>把下面的代码放到 <code>wifi_scan/ap/ap_main.c</code>。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">  1
+</span><span class="lnt">  2
+</span><span class="lnt">  3
+</span><span class="lnt">  4
+</span><span class="lnt">  5
+</span><span class="lnt">  6
+</span><span class="lnt">  7
+</span><span class="lnt">  8
+</span><span class="lnt">  9
+</span><span class="lnt"> 10
+</span><span class="lnt"> 11
+</span><span class="lnt"> 12
+</span><span class="lnt"> 13
+</span><span class="lnt"> 14
+</span><span class="lnt"> 15
+</span><span class="lnt"> 16
+</span><span class="lnt"> 17
+</span><span class="lnt"> 18
+</span><span class="lnt"> 19
+</span><span class="lnt"> 20
+</span><span class="lnt"> 21
+</span><span class="lnt"> 22
+</span><span class="lnt"> 23
+</span><span class="lnt"> 24
+</span><span class="lnt"> 25
+</span><span class="lnt"> 26
+</span><span class="lnt"> 27
+</span><span class="lnt"> 28
+</span><span class="lnt"> 29
+</span><span class="lnt"> 30
+</span><span class="lnt"> 31
+</span><span class="lnt"> 32
+</span><span class="lnt"> 33
+</span><span class="lnt"> 34
+</span><span class="lnt"> 35
+</span><span class="lnt"> 36
+</span><span class="lnt"> 37
+</span><span class="lnt"> 38
+</span><span class="lnt"> 39
+</span><span class="lnt"> 40
+</span><span class="lnt"> 41
+</span><span class="lnt"> 42
+</span><span class="lnt"> 43
+</span><span class="lnt"> 44
+</span><span class="lnt"> 45
+</span><span class="lnt"> 46
+</span><span class="lnt"> 47
+</span><span class="lnt"> 48
+</span><span class="lnt"> 49
+</span><span class="lnt"> 50
+</span><span class="lnt"> 51
+</span><span class="lnt"> 52
+</span><span class="lnt"> 53
+</span><span class="lnt"> 54
+</span><span class="lnt"> 55
+</span><span class="lnt"> 56
+</span><span class="lnt"> 57
+</span><span class="lnt"> 58
+</span><span class="lnt"> 59
+</span><span class="lnt"> 60
+</span><span class="lnt"> 61
+</span><span class="lnt"> 62
+</span><span class="lnt"> 63
+</span><span class="lnt"> 64
+</span><span class="lnt"> 65
+</span><span class="lnt"> 66
+</span><span class="lnt"> 67
+</span><span class="lnt"> 68
+</span><span class="lnt"> 69
+</span><span class="lnt"> 70
+</span><span class="lnt"> 71
+</span><span class="lnt"> 72
+</span><span class="lnt"> 73
+</span><span class="lnt"> 74
+</span><span class="lnt"> 75
+</span><span class="lnt"> 76
+</span><span class="lnt"> 77
+</span><span class="lnt"> 78
+</span><span class="lnt"> 79
+</span><span class="lnt"> 80
+</span><span class="lnt"> 81
+</span><span class="lnt"> 82
+</span><span class="lnt"> 83
+</span><span class="lnt"> 84
+</span><span class="lnt"> 85
+</span><span class="lnt"> 86
+</span><span class="lnt"> 87
+</span><span class="lnt"> 88
+</span><span class="lnt"> 89
+</span><span class="lnt"> 90
+</span><span class="lnt"> 91
+</span><span class="lnt"> 92
+</span><span class="lnt"> 93
+</span><span class="lnt"> 94
+</span><span class="lnt"> 95
+</span><span class="lnt"> 96
+</span><span class="lnt"> 97
+</span><span class="lnt"> 98
+</span><span class="lnt"> 99
+</span><span class="lnt">100
+</span><span class="lnt">101
+</span><span class="lnt">102
+</span><span class="lnt">103
+</span><span class="lnt">104
+</span><span class="lnt">105
+</span><span class="lnt">106
+</span><span class="lnt">107
+</span><span class="lnt">108
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;bk_private/bk_init.h&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;components/event.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;components/log.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;modules/wifi.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;os/os.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;stddef.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;stdint.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>
+</span></span><span class="line"><span class="cl"><span class="cp">#define TAG &#34;wifi_scan&#34;
+</span></span></span><span class="line"><span class="cl"><span class="cp">#define SCAN_TIMEOUT_MS 15000
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">beken_semaphore_t</span> <span class="n">scan_done</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">bk_err_t</span> <span class="nf">on_scan_done</span><span class="p">(</span><span class="kt">void</span> <span class="o">*</span><span class="n">arg</span><span class="p">,</span> <span class="kt">event_module_t</span> <span class="n">module</span><span class="p">,</span> <span class="kt">int</span> <span class="n">event_id</span><span class="p">,</span> <span class="kt">void</span> <span class="o">*</span><span class="n">data</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">arg</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">module</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">event_id</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">data</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">bk_err_t</span> <span class="n">err</span> <span class="o">=</span> <span class="nf">rtos_set_semaphore</span><span class="p">(</span><span class="o">&amp;</span><span class="n">scan_done</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;signal scan completion failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">void</span> <span class="nf">print_ap</span><span class="p">(</span><span class="k">const</span> <span class="kt">wifi_scan_ap_info_t</span> <span class="o">*</span><span class="n">ap</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">char</span> <span class="n">name</span><span class="p">[</span><span class="n">WIFI_SSID_STR_LEN</span><span class="p">];</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">size_t</span> <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="k">while</span> <span class="p">(</span><span class="n">i</span> <span class="o">&lt;</span> <span class="k">sizeof</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">&amp;&amp;</span> <span class="n">ap</span><span class="o">-&gt;</span><span class="n">ssid</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">!=</span> <span class="sc">&#39;\0&#39;</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="kt">unsigned</span> <span class="kt">char</span> <span class="n">c</span> <span class="o">=</span> <span class="p">(</span><span class="kt">unsigned</span> <span class="kt">char</span><span class="p">)</span><span class="n">ap</span><span class="o">-&gt;</span><span class="n">ssid</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span></span><span class="line"><span class="cl">        <span class="n">name</span><span class="p">[</span><span class="n">i</span><span class="o">++</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">c</span> <span class="o">&lt;</span> <span class="mh">0x20</span> <span class="o">||</span> <span class="n">c</span> <span class="o">==</span> <span class="mh">0x7f</span><span class="p">)</span> <span class="o">?</span> <span class="sc">&#39;?&#39;</span> <span class="o">:</span> <span class="p">(</span><span class="kt">char</span><span class="p">)</span><span class="n">c</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="n">name</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="sc">&#39;\0&#39;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOGI</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;SSID=%s channel=%u RSSI=%d dBm</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">            <span class="n">i</span> <span class="o">?</span> <span class="nl">name</span> <span class="p">:</span> <span class="s">&#34;&lt;hidden&gt;&#34;</span><span class="p">,</span> <span class="p">(</span><span class="kt">unsigned</span><span class="p">)</span><span class="n">ap</span><span class="o">-&gt;</span><span class="n">channel</span><span class="p">,</span> <span class="p">(</span><span class="kt">int</span><span class="p">)(</span><span class="kt">int8_t</span><span class="p">)</span><span class="n">ap</span><span class="o">-&gt;</span><span class="n">rssi</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">bk_err_t</span> <span class="nf">print_results</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">wifi_scan_result_t</span> <span class="n">results</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">bk_err_t</span> <span class="n">err</span> <span class="o">=</span> <span class="nf">bk_wifi_scan_get_result</span><span class="p">(</span><span class="o">&amp;</span><span class="n">results</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">==</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGI</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;scan complete, AP count=%d</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">results</span><span class="p">.</span><span class="n">ap_num</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">results</span><span class="p">.</span><span class="n">ap_num</span><span class="p">;</span> <span class="o">++</span><span class="n">i</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="nf">print_ap</span><span class="p">(</span><span class="o">&amp;</span><span class="n">results</span><span class="p">.</span><span class="n">aps</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;get scan results failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">results</span><span class="p">.</span><span class="n">aps</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">bk_wifi_scan_free_result</span><span class="p">(</span><span class="o">&amp;</span><span class="n">results</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">bk_err_t</span> <span class="nf">scan_once</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOGI</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;requesting Wi-Fi scan</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">bk_err_t</span> <span class="n">err</span> <span class="o">=</span> <span class="nf">bk_wifi_scan_start</span><span class="p">(</span><span class="nb">NULL</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;start scan failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="n">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="n">err</span> <span class="o">=</span> <span class="nf">rtos_get_semaphore</span><span class="p">(</span><span class="o">&amp;</span><span class="n">scan_done</span><span class="p">,</span> <span class="n">SCAN_TIMEOUT_MS</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">==</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="n">err</span> <span class="o">=</span> <span class="nf">print_results</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;wait for scan event failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">bk_err_t</span> <span class="n">stop</span> <span class="o">=</span> <span class="nf">bk_wifi_scan_stop</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">stop</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;stop scan failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">stop</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span> <span class="o">?</span> <span class="nl">err</span> <span class="p">:</span> <span class="n">stop</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">bk_err_t</span> <span class="n">err</span> <span class="o">=</span> <span class="nf">bk_init</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;bk_init failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="n">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="n">err</span> <span class="o">=</span> <span class="nf">rtos_init_semaphore_ex</span><span class="p">(</span><span class="o">&amp;</span><span class="n">scan_done</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;create scan semaphore failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="n">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="n">err</span> <span class="o">=</span> <span class="nf">bk_event_register_cb</span><span class="p">(</span><span class="n">EVENT_MOD_WIFI</span><span class="p">,</span> <span class="n">EVENT_WIFI_SCAN_DONE</span><span class="p">,</span> <span class="n">on_scan_done</span><span class="p">,</span> <span class="nb">NULL</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">==</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="n">err</span> <span class="o">=</span> <span class="nf">scan_once</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">        <span class="kt">bk_err_t</span> <span class="n">cleanup</span> <span class="o">=</span> <span class="nf">bk_event_unregister_cb</span><span class="p">(</span><span class="n">EVENT_MOD_WIFI</span><span class="p">,</span> <span class="n">EVENT_WIFI_SCAN_DONE</span><span class="p">,</span> <span class="n">on_scan_done</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="n">cleanup</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="c1">// A still-registered callback needs its semaphore to remain valid.
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span>            <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;unregister scan callback failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">cleanup</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">            <span class="k">return</span> <span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span> <span class="o">?</span> <span class="nl">err</span> <span class="p">:</span> <span class="n">cleanup</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;register scan callback failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">bk_err_t</span> <span class="n">cleanup</span> <span class="o">=</span> <span class="nf">rtos_deinit_semaphore</span><span class="p">(</span><span class="o">&amp;</span><span class="n">scan_done</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">cleanup</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">TAG</span><span class="p">,</span> <span class="s">&#34;delete scan semaphore failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">cleanup</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span> <span class="o">?</span> <span class="nl">err</span> <span class="p">:</span> <span class="n">cleanup</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p><code>wifi_scan/ap/CMakeLists.txt</code> 中声明初始化、Wi-Fi 和事件组件依赖。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-cmake" data-lang="cmake"><span class="line"><span class="cl"><span class="nb">armino_component_register</span><span class="p">(</span><span class="s">SRCS</span> <span class="s">ap_main.c</span> <span class="s">INCLUDE_DIRS</span> <span class="s">.</span> <span class="s">PRIV_REQUIRES</span> <span class="s">bk_init</span> <span class="s">bk_wifi</span> <span class="s">bk_event</span><span class="p">)</span><span class="err">
+</span></span></span></code></pre></td></tr></table>
+</div>
+</div><p><code>wifi_scan/CMakeLists.txt</code> 的项目名写为 <code>project(wifi_scan)</code>。CP 启动代码、两核配置和分区表沿用同版 SDK 的 <code>projects/app</code> 骨架。已有本系列例程的读者可以保留这些文件，单独改 AP 一侧。</p>
+<h2 id="结果表由谁释放">结果表由谁释放
+</h2><p><code>wifi_scan_result_t</code> 在栈上初始化为零。<code>bk_wifi_scan_get_result()</code> 填写 <code>ap_num</code> 和 <code>aps</code>，后者指向 SDK 分配的记录数组。返回成功才按实际条数遍历；条数为 0 就只输出计数。只要拿到了数组，就用 <code>bk_wifi_scan_free_result(&amp;results)</code> 将它交还给 SDK。这一行应在停止扫描前执行，释放后不能继续保存或使用数组里的指针。</p>
+<p><code>print_ap()</code> 每条只输出三个字段。SSID 预留 33 字节，最多取 32 字节并补上字符串结束符，空名字用 <code>&lt;hidden&gt;</code> 表示。将换行等控制字符替换成问号，串口的一行就始终对应一个 AP。遇到中文 SSID 时，可将串口终端切换到 UTF-8，并确认路由器实际采用的编码。</p>
+<p>RSSI 以 dBm 显示。这里与同版 SDK 打印函数一样先转为 <code>int8_t</code> 再交给 <code>%d</code>，保留负号。同一次扫描中，−44 dBm 通常强于 −72 dBm。SSID 相同的多个接入点可以各占一行，因此 <code>AP count</code> 不能解释成去重后的网络名数量。<a class="link" href="https://gitee.com/bekencorp/bk_avdk_smp/blob/release/v3.1.1.10/ap/include/modules/wifi_types.h"  target="_blank" rel="noopener"
+    >SDK 结果结构</a> · <a class="link" href="https://gitee.com/bekencorp/bk_avdk_smp/blob/release/v3.1.1.10/ap/components/bk_wifi/src/wifi_api.c"  target="_blank" rel="noopener"
+    >SDK 的 RSSI 输出与结果释放实现</a></p>
+<h2 id="windows-下编译">Windows 下编译
+</h2><p>本文沿用系列工程的目录布局。SDK 和原生 Windows 工具位于 <code>D:\BK</code>，工程位于 <code>E:\Code\BK7258_demo</code>。在 PowerShell 运行：</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span><span class="lnt">3
+</span><span class="lnt">4
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nb">cd </span><span class="n">E:</span><span class="p">\</span><span class="n">Code</span><span class="p">\</span><span class="n">BK7258_demo</span>
+</span></span><span class="line"><span class="cl"><span class="p">.\</span><span class="n">build</span><span class="p">.</span><span class="py">bat</span> <span class="n">wifi_scan</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Get-Content</span> <span class="p">.\</span><span class="n">wifi_scan</span><span class="p">\</span><span class="n">build</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="py">log</span> <span class="n">-Tail</span> <span class="mf">1</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Get-Item</span> <span class="p">.\</span><span class="n">wifi_scan</span><span class="p">\</span><span class="n">build</span><span class="p">\</span><span class="n">bk7258</span><span class="p">\</span><span class="n">wifi_scan</span><span class="p">\</span><span class="n">package</span><span class="p">\</span><span class="nb">all-app</span><span class="p">.</span><span class="py">bin</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>构建脚本分别编译 AP 与 CP，再把两个镜像和 bootloader 打包。成功时末行是 <code>EXIT=0</code>，上板使用该项目自己的 <code>package\all-app.bin</code>。已连接的串口号码要从本机的设备管理器读取。</p>
+<p>将该镜像写入目标板，先打开串口终端，设为 <strong>115200、8N1、无流控</strong>，再复位。文末的完整串口记录保留每条扫描结果的信道、RSSI 和先后次序。</p>
+<h2 id="从日志判断停在哪一步">从日志判断停在哪一步
+</h2><ul>
+<li>只看到 <code>READY: BK7258 CP startup</code> 时，先核对烧录包来自 <code>wifi_scan</code>，并留意 CP 启动应用处理器后的日志。<code>requesting Wi-Fi scan</code> 由应用处理器打印。</li>
+<li><code>register scan callback failed</code> 与 <code>start scan failed</code> 分别对应事件注册和请求提交；先记录同一行的数值错误码。程序在注册失败后会直接清理信号量。</li>
+<li><code>wait for scan event failed</code> 表示等待返回了错误，示例的等待上限为 15 秒。<code>get scan results failed</code> 表示已经收到完成通知，但读取失败。两条路径都尝试结束本次扫描。</li>
+<li><code>scan complete, AP count=0</code> 表示读表成功且条数为零。可以把已知启用的测试热点放在开发板旁，重新上电，再观察信道和信号强度。</li>
+<li>一轮扫描结束要先注销回调，再销毁信号量。同版 SDK 通过事件队列同步办理注销，所以在应用线程做此操作。注销若失败，静态信号量会保留，使仍可能被调用的回调有可用对象。<a class="link" href="https://gitee.com/bekencorp/bk_avdk_smp/blob/release/v3.1.1.10/ap/components/bk_event/event.c"  target="_blank" rel="noopener"
+    >SDK 事件注册与派发实现</a></li>
+</ul>
+<p>上面列的是阅读本例日志时可能遇到的情况。搭建这套环境时实际遇到过的是另一个问题：直接访问博通下载目录的无签名安装包地址会收到 HTTP 401。通过官网目录取得文件的下载链接后，Armino Bash 0.3.0 安装包下载成功。遇到这个错误时应先解决工具获取问题，固件的扫描代码还没有开始运行。<a class="link" href="https://dl.bekencorp.com/tools/arminosdk/WindowsInstaller/"  target="_blank" rel="noopener"
+    >博通 Windows 工具下载目录</a></p>
+<h2 id="cp-启动入口">CP 启动入口
+</h2><div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt"> 1
+</span><span class="lnt"> 2
+</span><span class="lnt"> 3
+</span><span class="lnt"> 4
+</span><span class="lnt"> 5
+</span><span class="lnt"> 6
+</span><span class="lnt"> 7
+</span><span class="lnt"> 8
+</span><span class="lnt"> 9
+</span><span class="lnt">10
+</span><span class="lnt">11
+</span><span class="lnt">12
+</span><span class="lnt">13
+</span><span class="lnt">14
+</span><span class="lnt">15
+</span><span class="lnt">16
+</span><span class="lnt">17
+</span><span class="lnt">18
+</span><span class="lnt">19
+</span><span class="lnt">20
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;bk_private/bk_init.h&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;components/log.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;driver/pwr_clk.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;os/os.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>
+</span></span><span class="line"><span class="cl"><span class="k">extern</span> <span class="kt">void</span> <span class="nf">rtos_set_user_app_entry</span><span class="p">(</span><span class="kt">beken_thread_function_t</span> <span class="n">entry</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">void</span> <span class="nf">start_application_processor</span><span class="p">(</span><span class="kt">beken_thread_arg_t</span> <span class="n">arg</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">arg</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOGI</span><span class="p">(</span><span class="s">&#34;wifi_scan&#34;</span><span class="p">,</span> <span class="s">&#34;READY: BK7258 CP startup</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOG_ON_ERR</span><span class="p">(</span><span class="nf">bk_pm_module_vote_boot_cp1_ctrl</span><span class="p">(</span><span class="n">PM_BOOT_CP1_MODULE_NAME_APP</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                                                  <span class="n">PM_POWER_MODULE_STATE_ON</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">rtos_set_user_app_entry</span><span class="p">(</span><span class="n">start_application_processor</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="nf">bk_init</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><h2 id="源码与相关篇目">源码与相关篇目
+</h2><p><a class="link" href="/downloads/bk7258/bk7258-windows-demos.zip" >下载五个工程的完整源码 ZIP</a>。源码包 SHA-256 为 <code>2bbcb691ee9a178bfa7da3c6ff0721109dbbf990378f2cc62d2b5a473e399086</code>。</p>
+<p>系列其他篇目：<a class="link" href="/p/bk7258-windows-native/" >在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件</a> · <a class="link" href="/p/bk7258-serial-heartbeat/" >用串口心跳确认 CP 和 AP 均已启动</a> · <a class="link" href="/p/bk7258-rtos-queue/" >用 RTOS 队列在两个线程之间传递消息</a> · <a class="link" href="/p/bk7258-softap/" >创建开放热点并查询 SoftAP 状态</a>。</p>
+<h2 id="本次实板验证">本次实板验证
+</h2><p>串口在复位前后各记录到一次扫描完成，第一轮找到 6 个接入点，第二轮找到 8 个。14 条结果均保留了信道和 RSSI，信号强度从 -91 到 -49 dBm。周边网络名称已匿名化。</p>
+<p>验证时间为 2026-12-02T01:38:10.105+08:00，板卡为 立创·实战派 BK7258，串口为 <code>COM10</code>。本次所用 <code>all-app.bin</code> 共 2,095,648 字节，SHA-256 为 <code>dfe955c9868b8095b3a7131951b4fa8ed5dfc08e599fbebecd8c20a597951999</code>。</p>
+<p><a class="link" href="/downloads/bk7258/logs/wifi_scan-uart.txt" >下载完整实板串口日志，已脱敏</a> · <a class="link" href="/downloads/bk7258/logs/wifi_scan-build.txt" >下载完整编译日志，已脱敏</a> · <a class="link" href="/downloads/bk7258/logs/wifi_scan-flash.txt" >下载完整烧录日志</a> · <a class="link" href="/downloads/bk7258/logs/wifi_scan-host-events.txt" >下载主机操作时间记录</a></p>
+<p>下面逐行摘自同一份串口记录。</p>
+<pre><code>ap0:wifi_sca:I(2210):scan complete, AP count=6
+ap0:wifi_sca:I(2210):SSID=[网络1] channel=6 RSSI=-50 dBm
+ap0:wifi_sca:I(2211):SSID=[网络2] channel=4 RSSI=-58 dBm
+ap0:wifi_sca:I(2211):SSID=[网络3] channel=11 RSSI=-61 dBm
+ap0:wifi_sca:I(2211):SSID=[网络4] channel=11 RSSI=-77 dBm
+ap0:wifi_sca:I(2211):SSID=[网络5] channel=11 RSSI=-82 dBm
+ap0:wifi_sca:I(2212):SSID=[网络6] channel=11 RSSI=-91 dBm
+wifi_sca:I(117):READY: BK7258 CP startup
+wifid:I(593):[KW:]scanu_start_req:src_id=15,vif=0,dur=0,chan_cnt=14,ssid=[网络筛选信息],bssid=[BSSID]
+ap0:wifi_sca:I(2211):scan complete, AP count=8
+ap0:wifi_sca:I(2212):SSID=[网络1] channel=6 RSSI=-49 dBm
+ap0:wifi_sca:I(2212):SSID=[网络2] channel=4 RSSI=-58 dBm</code></pre>
+<details><summary>展开本次完整串口日志（已脱敏）</summary>
+<pre><code>wifid:I(2315):[KW:]scanu_confirm:status=0,req_type=0,upload_cnt=35,recv_cnt=35,time=1736010us,result=6,rfcli=0
+wpa:I(2316):Scan completed in 1.734000 seconds
+hitf:I(2316):get scan result:6
+wpa:I(2317):State: SCANNING -&gt; DISCONNECTED
+ap0:WDRV:I(2208):BK_EVT_SCAN_WIFI_IND
+ap0:cli:W(2209):rx event &lt;1 0&gt;
+ap0:wifi_sca:I(2210):scan complete, AP count=6
+ap0:wifi_sca:I(2210):SSID=[网络1] channel=6 RSSI=-50 dBm
+ap0:wifi_sca:I(2211):SSID=[网络2] channel=4 RSSI=-58 dBm
+ap0:wifi_sca:I(2211):SSID=[网络3] channel=11 RSSI=-61 dBm
+ap0:wifi_sca:I(2211):SSID=[网络4] channel=11 RSSI=-77 dBm
+ap0:wifi_sca:I(2211):SSID=[网络5] channel=11 RSSI=-82 dBm
+ap0:wifi_sca:I(2212):SSID=[网络6] channel=11 RSSI=-91 dBm
+wpa:I(2323):State: DISCONNECTED -&gt; DISCONNECTED
+wifid:I(2324):[KW:]mm_remove_if: vif0
+reboot
+
+se ef:I(6):ENV start address is 0x007FA000, size is 8192 bytes.
+ef:I(8):EasyFlash V4.1.0 is initialize success.
+I(11):driver_init: psram init ok
+sensor:W(11):uncali sdmadc value:[个体校准值]
+rwnx_cal_set_rfconfig(0x102) phy on; rf off
+cal:W(19):temp in otp is:[个体校准值]
+cal:E(112):load polar tab magic code error 0xffffffff
+xtal_cali:[个体校准值]
+cal:I(113):idx:[个体校准值],r:[个体校准值],xtal:[个体校准值],pwr_gain:[个体校准值]
+wifi:I(114):wifi inited(1) ret(0)
+wifi_sca:I(117):READY: BK7258 CP startup
+ap1:ef:I(0):ENV start address is 0x007FC000, size is 8192 bytes.
+ap0:ef:I(171):EasyFlash V4.1.0 is initialize success.
+ap0:WDRV:W(260):wdrv_tx_cmd_buffer_init, addr[0]=0x28011d28, pattern_addr=0x28011d24
+ap0:WDRV:W(260):wdrv_tx_cmd_buffer_init, addr[1]=0x28012048, pattern_addr=0x28012044
+ap0:WDRV:W(260):wdrv_tx_cmd_buffer_init, addr[2]=0x28012368, pattern_addr=0x28012364
+
+$wakeup
+bluetoot:W(390):bk_bluetooth_init bluetooth already initialised
+wakeup
+ap1:wifi_sca:I(353):requesting Wi-Fi scan
+wifid:I(484):mm_add_if_req: vif_idx=0, type=0, p2p=0, status=0
+wpa:I(491):State: DISCONNECTED -&gt; INACTIVE
+wpa:I(491):State: INACTIVE -&gt; DISCONNECTED
+wifi:I(492):scan all APs
+wpa:I(492):Setting scan request: 0.100000 sec
+wpa:I(592):State: DISCONNECTED -&gt; SCANNING
+wifid:I(593):[KW:]scanu_start_req:src_id=15,vif=0,dur=0,chan_cnt=14,ssid=[网络筛选信息],bssid=[BSSID]
+os:I(823):psram:0x60700000,size:131072
+wifid:I(2328):[KW:]scanu_confirm:status=0,req_type=0,upload_cnt=35,recv_cnt=35,time=1736037us,result=8,rfcli=0
+wpa:I(2329):Scan completed in 1.733000 seconds
+hitf:I(2329):get scan result:8
+wpa:I(2331):State: SCANNING -&gt; DISCONNECTED
+ap0:WDRV:I(2209):BK_EVT_SCAN_WIFI_IND
+ap0:cli:W(2210):rx event &lt;1 0&gt;
+ap0:wifi_sca:I(2211):scan complete, AP count=8
+ap0:wifi_sca:I(2212):SSID=[网络1] channel=6 RSSI=-49 dBm
+ap0:wifi_sca:I(2212):SSID=[网络2] channel=4 RSSI=-58 dBm
+ap0:wifi_sca:I(2212):SSID=[网络3] channel=11 RSSI=-61 dBm
+ap0:wifi_sca:I(2212):SSID=[网络5] channel=11 RSSI=-81 dBm
+ap0:wifi_sca:I(2213):SSID=[网络4] channel=11 RSSI=-83 dBm
+ap0:wifi_sca:I(2213):SSID=[网络6] channel=9 RSSI=-89 dBm
+ap0:wifi_sca:I(2213):SSID=[网络7] channel=6 RSSI=-89 dBm
+ap0:wifi_sca:I(2213):SSID=[网络8] channel=9 RSSI=-90 dBm
+wpa:I(2338):State: DISCONNECTED -&gt; DISCONNECTED
+wifid:I(2339):[KW:]mm_remove_if: vif0
+</code></pre>
+</details>
+
+</section>
+
+
+    <footer class="article-footer">
+    
+    <section class="article-tags">
+        
+            <a href="/tags/bk7258/">BK7258</a>
+        
+            <a href="/tags/armino/">Armino</a>
+        
+            <a href="/tags/windows/">Windows</a>
+        
+    </section>
+
+
+    <section class="article-lastmod">
+        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-clock" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15 15" />
+</svg>
+
+
+
+        <span>
+            最后更新于 Dec 02, 2026 01:44 &#43;0800
+        </span>
+    </section></footer>
+
+
+    
+</article>
+
+    
+
+    
+
+<aside class="related-content--wrapper">
+    <h2 class="section-title">相关文章</h2>
+    <div class="related-content">
+        <div class="flex article-list--tile">
+            
+                
+<article class="">
+    <a href="/p/bk7258-softap/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（五）创建开放热点并查询 SoftAP 状态</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-rtos-queue/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（三）用 RTOS 队列在两个线程之间传递消息</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-serial-heartbeat/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（二）用串口心跳确认 CP 和 AP 均已启动</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-windows-native/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（一）在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件</h2>
+        </div>
+    </a>
+</article>
+
+            
+        </div>
+    </div>
+</aside>
+
+     
+    
+        
+    <script src="https://utteranc.es/client.js" 
+        repo="ClingYang/ClingYang.github.io"
+        issue-term="pathname"
+        
+        label="💬comment"
+        
+        crossorigin="anonymous"
+        async
+        >
+</script>
+
+<style>
+    .utterances {
+        max-width: unset;
+    }
+</style>
+
+<script>
+    let utterancesLoaded = false;
+
+    function setUtterancesTheme(theme) {
+        let utterances = document.querySelector('.utterances iframe');
+        if (utterances) {
+            utterances.contentWindow.postMessage(
+                {
+                    type: 'set-theme',
+                    theme: `github-${theme}`
+                },
+                'https://utteranc.es'
+            );
+        }
+    }
+
+    addEventListener('message', event => {
+        if (event.origin !== 'https://utteranc.es') return;
+
+        
+        utterancesLoaded = true;
+        setUtterancesTheme(document.documentElement.dataset.scheme)
+    });
+
+    window.addEventListener('onColorSchemeChange', (e) => {
+        if (!utterancesLoaded) return;
+        setUtterancesTheme(e.detail)
+    })
+</script>
+
+
+    
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+            2020 - 
+        
+        2026 CLing
+    </section>
+    
+    <section class="powerby">
+        
+            世界是你们 <br/>
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="3.29.0">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+
+    
+<div class="pswp" tabindex="-1" role="dialog" aria-hidden="true">
+
+    
+    <div class="pswp__bg"></div>
+
+    
+    <div class="pswp__scroll-wrap">
+
+        
+        <div class="pswp__container">
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+        </div>
+
+        
+        <div class="pswp__ui pswp__ui--hidden">
+
+            <div class="pswp__top-bar">
+
+                
+
+                <div class="pswp__counter"></div>
+
+                <button class="pswp__button pswp__button--close" title="Close (Esc)"></button>
+
+                <button class="pswp__button pswp__button--share" title="Share"></button>
+
+                <button class="pswp__button pswp__button--fs" title="Toggle fullscreen"></button>
+
+                <button class="pswp__button pswp__button--zoom" title="Zoom in/out"></button>
+
+                
+                
+                <div class="pswp__preloader">
+                    <div class="pswp__preloader__icn">
+                        <div class="pswp__preloader__cut">
+                            <div class="pswp__preloader__donut"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pswp__share-modal pswp__share-modal--hidden pswp__single-tap">
+                <div class="pswp__share-tooltip"></div>
+            </div>
+
+            <button class="pswp__button pswp__button--arrow--left" title="Previous (arrow left)">
+            </button>
+
+            <button class="pswp__button pswp__button--arrow--right" title="Next (arrow right)">
+            </button>
+
+            <div class="pswp__caption">
+                <div class="pswp__caption__center"></div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div><script 
+                src="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe.min.js"integrity="sha256-ePwmChbbvXbsO02lbM3HoHbSHTHFAeChekF1xKJdleo="crossorigin="anonymous"
+                defer
+                >
+            </script><script 
+                src="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe-ui-default.min.js"integrity="sha256-UKkzOn/w1mBxRmLLGrSeyB4e1xbrp4xylgAWb3M42pU="crossorigin="anonymous"
+                defer
+                >
+            </script><link 
+                rel="stylesheet" 
+                href="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/default-skin/default-skin.min.css"crossorigin="anonymous"
+            ><link 
+                rel="stylesheet" 
+                href="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe.min.css"crossorigin="anonymous"
+            >
+
+            </main>
+        </div>
+        <script 
+                src="https://cdn.jsdelivr.net/npm/node-vibrant@3.1.6/dist/vibrant.min.js"integrity="sha256-awcR2jno4kI5X0zL8ex0vi2z&#43;KMkF24hUW8WePSA9HM="crossorigin="anonymous"
+                
+                >
+            </script><script type="text/javascript" src="/ts/main.1e9a3bafd846ced4c345d084b355fb8c7bae75701c338f8a1f8a82c780137826.js" defer></script>
+<script>
+    (function () {
+        const customFont = document.createElement('link');
+        customFont.href = "https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap";
+
+        customFont.type = "text/css";
+        customFont.rel = "stylesheet";
+
+        document.head.appendChild(customFont);
+    }());
+</script>
+<style>
+    #TableOfContents > ul, ol {
+        ul, ol {
+            display: none;
+        }
+        .open {
+            display: block;
+        }
+    }
+</style>
+
+<script>
+    function initTocHide() {
+        
+        let toc = document.querySelector(".widget--toc");
+        if (!toc) {
+            return;
+        }
+        
+        window.addEventListener('scroll', function() {
+            
+            let currentLi = document.querySelector(".active-class");
+            if (!currentLi) {
+                return
+            }
+            
+            let elementsByClassName = document.querySelectorAll(".open");
+            if (elementsByClassName.length > 0) {
+                elementsByClassName.forEach((ul) => {
+                    ul.classList.remove("open")
+                })
+            }
+            
+            if (currentLi.children.length > 1) {
+                currentLi.children[1].classList.add("open")
+            }
+            
+            let ul = currentLi.parentElement;
+            do {
+                ul.classList.add("open");
+                ul = ul.parentElement.parentElement
+            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
+        });
+    }
+    initTocHide()
+</script>
+
+    </body>
+</html>

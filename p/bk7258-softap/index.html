@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="创建开放热点并查询 SoftAP 状态，附完整工程源码、构建记录和实板串口日志。">
+<title>BK7258 原生 Windows 开发（五）创建开放热点并查询 SoftAP 状态</title>
+
+<link rel='canonical' href='https://clingyang.github.io/p/bk7258-softap/'>
+
+<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="BK7258 原生 Windows 开发（五）创建开放热点并查询 SoftAP 状态">
+<meta property='og:description' content="创建开放热点并查询 SoftAP 状态，附完整工程源码、构建记录和实板串口日志。">
+<meta property='og:url' content='https://clingyang.github.io/p/bk7258-softap/'>
+<meta property='og:site_name' content='CLing'>
+<meta property='og:type' content='article'><meta property='article:section' content='Post' /><meta property='article:tag' content='BK7258' /><meta property='article:tag' content='Armino' /><meta property='article:tag' content='Windows' /><meta property='article:published_time' content='2026-12-02T00:05:00&#43;08:00'/><meta property='article:modified_time' content='2026-12-02T01:44:07&#43;08:00'/>
+<meta name="twitter:title" content="BK7258 原生 Windows 开发（五）创建开放热点并查询 SoftAP 状态">
+<meta name="twitter:description" content="创建开放热点并查询 SoftAP 状态，附完整工程源码、构建记录和实板串口日志。">
+    </head>
+    <body class="
+    article-page
+    ">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended"><aside class="sidebar left-sidebar sticky ">
+    <button class="hamburger hamburger--spin" type="button" id="toggle-menu" aria-label="切换菜单">
+        <span class="hamburger-box">
+            <span class="hamburger-inner"></span>
+        </span>
+    </button>
+
+    <header>
+        
+            
+            <figure class="site-avatar">
+                <a href="/">
+                
+                    
+                    
+                    
+                        
+                        <img src="/img/avatar_hu1200063259539398638.png" width="300"
+                            height="290" class="site-logo" loading="lazy" alt="Avatar">
+                    
+                
+                </a>
+                
+                    <span class="emoji">🏀</span>
+                
+            </figure>
+            
+        
+        
+        <div class="site-meta">
+            <h1 class="site-name"><a href="/">CLing</a></h1>
+            <h2 class="site-description">你好 欢迎来到我的博客</h2>
+        </div>
+    </header><ol class="menu" id="main-menu">
+        
+        
+        
+        <li >
+            <a href='/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-home" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <polyline points="5 12 3 12 12 3 21 12 19 12" />
+  <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
+  <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
+</svg>
+
+
+
+                
+                <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/%E5%85%B3%E4%BA%8E/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-user" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="7" r="4" />
+  <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+</svg>
+
+
+
+                
+                <span>关于</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/archives/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-archive" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <rect x="3" y="4" width="18" height="4" rx="2" />
+  <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10" />
+  <line x1="10" y1="12" x2="14" y2="12" />
+</svg>
+
+
+
+                
+                <span>档案</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/%E6%8A%80%E6%9C%AF%E9%93%BE%E6%8E%A5/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
+  <path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" />
+</svg>
+
+
+
+                
+                <span>技术链接</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/search/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-search" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="10" cy="10" r="7" />
+  <line x1="21" y1="21" x2="15" y2="15" />
+</svg>
+
+
+
+                
+                <span>搜索</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/web-flash/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
+  <path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" />
+</svg>
+
+
+
+                
+                <span>网页烧录</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/excel/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>Excel教程</span>
+            </a>
+        </li>
+        
+        <li class="menu-bottom-section">
+            <ol class="menu">
+
+                
+                    <li id="dark-mode-toggle">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-left" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="8" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg>
+
+
+
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-right" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="16" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg>
+
+
+
+                        <span>暗色模式</span>
+                    </li>
+                
+            </ol>
+        </li>
+    </ol>
+</aside>
+
+    <aside class="sidebar right-sidebar sticky">
+        
+            
+                
+    <section class="widget archives">
+        <div class="widget-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+        </div>
+        <h2 class="widget-title section-title">目录</h2>
+        
+        <div class="widget--toc">
+            <nav id="TableOfContents">
+  <ol>
+    <li><a href="#从官方-app-工程开始">从官方 app 工程开始</a></li>
+    <li><a href="#在-cp-入口启动应用处理器">在 CP 入口启动应用处理器</a></li>
+    <li><a href="#在-ap-入口配置-softap">在 AP 入口配置 SoftAP</a></li>
+    <li><a href="#首次编译遇到的-const-错误">首次编译遇到的 const 错误</a></li>
+    <li><a href="#编译并找到整包">编译并找到整包</a></li>
+    <li><a href="#上板后怎样认出这份固件">上板后怎样认出这份固件</a></li>
+    <li><a href="#源码与相关篇目">源码与相关篇目</a></li>
+    <li><a href="#本次实板验证">本次实板验证</a></li>
+  </ol>
+</nav>
+        </div>
+    </section>
+
+            
+        
+    </aside>
+
+
+            <main class="main full-width">
+    <article class="main-article">
+    <header class="article-header">
+
+    <div class="article-details">
+    
+    <header class="article-category">
+        
+            <a href="/categories/%E5%8D%95%E7%89%87%E6%9C%BA/" >
+                单片机
+            </a>
+        
+    </header>
+    
+
+    <div class="article-title-wrapper">
+        <h2 class="article-title">
+            <a href="/p/bk7258-softap/">BK7258 原生 Windows 开发（五）创建开放热点并查询 SoftAP 状态</a>
+        </h2>
+    
+        
+        <h3 class="article-subtitle">
+            创建开放热点并查询 SoftAP 状态，附完整工程源码、构建记录和实板串口日志。
+        </h3>
+        
+    </div>
+
+    
+    
+    
+    
+    <footer class="article-time">
+        
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-calendar-time" width="56" height="56" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M11.795 21h-6.795a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4" />
+  <circle cx="18" cy="18" r="4" />
+  <path d="M15 3v4" />
+  <path d="M7 3v4" />
+  <path d="M3 11h16" />
+  <path d="M18 16.496v1.504l1 1" />
+</svg>
+                <time class="article-time--published">2026-12-02</time>
+            </div>
+        
+
+        
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-clock" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15 15" />
+</svg>
+
+
+
+                <time class="article-time--reading">
+                    阅读时长: 5 分钟
+                </time>
+            </div>
+        
+    </footer>
+    
+
+    
+</div>
+
+</header>
+
+    <section class="article-content">
+    
+    
+    <p>上电后自动打开一个 Wi-Fi 热点，是检验 BK7258 双镜像工程的一个小例子。这里给热点取名 <code>BK7258-DEMO-1202</code>，方便在手机上与旧固件的 <code>test</code> 区分。本文从官方 SDK 的 <code>projects/app</code> 起步，完成 Windows 本机编译与整包校验。文末附有同一镜像的实板串口记录和本次验证范围。</p>
+<h2 id="从官方-app-工程开始">从官方 app 工程开始
+</h2><p>本文使用博通 Armino SMP <code>release/v3.1.1.10</code>，对应提交 <code>398cab28</code>。复制模板时保留 <code>ap/config/bk7258_ap</code>、<code>cp/config/bk7258</code>、<code>partitions/bk7258</code> 和 <code>pj_config.mk</code>，这样可以直接复用这个版本的 GPIO、网络、CLI 和分区配置。外部工程目录名取 <code>wifi_test_hotspot</code>，根目录的 <code>CMakeLists.txt</code> 把项目名改为 <code>project(wifi_test_hotspot)</code>，保留模板原有的 <code>project.cmake</code> 引用。<a class="link" href="https://gitee.com/bekencorp/bk_avdk_smp/tree/release/v3.1.1.10"  target="_blank" rel="noopener"
+    >博通 SDK 标签</a></p>
+<p>工程目录里的 AP 表示应用处理器（Application Processor）。Wi-Fi 术语里的 AP 表示接入点（Access Point），下文用 SoftAP 指代热点。BK7258 上，CPU0 运行 CP 镜像，CPU1 和 CPU2 运行同一份 AP 镜像，各自的镜像入口放在 <code>cp_main.c</code> 和 <code>ap_main.c</code>。调用 Wi-Fi API 的业务放在 AP 一侧。<a class="link" href="https://wiki.lckfb.com/zh-hans/bk7258md/advanced-guide/ap-cp-architecture.html"  target="_blank" rel="noopener"
+    >立创双镜像架构说明</a></p>
+<h2 id="在-cp-入口启动应用处理器">在 CP 入口启动应用处理器
+</h2><p>把下面的代码保存为 <code>wifi_test_hotspot/cp/cp_main.c</code>。CP 在 <code>bk_init()</code> 前注册用户入口。系统调用这个入口时，先打印 CP 启动日志，再通过电源管理接口请求启动 AP。SDK 使用 <code>CP1</code> 命名这个电源域。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt"> 1
+</span><span class="lnt"> 2
+</span><span class="lnt"> 3
+</span><span class="lnt"> 4
+</span><span class="lnt"> 5
+</span><span class="lnt"> 6
+</span><span class="lnt"> 7
+</span><span class="lnt"> 8
+</span><span class="lnt"> 9
+</span><span class="lnt">10
+</span><span class="lnt">11
+</span><span class="lnt">12
+</span><span class="lnt">13
+</span><span class="lnt">14
+</span><span class="lnt">15
+</span><span class="lnt">16
+</span><span class="lnt">17
+</span><span class="lnt">18
+</span><span class="lnt">19
+</span><span class="lnt">20
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;bk_private/bk_init.h&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;components/log.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;driver/pwr_clk.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;os/os.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>
+</span></span><span class="line"><span class="cl"><span class="k">extern</span> <span class="kt">void</span> <span class="nf">rtos_set_user_app_entry</span><span class="p">(</span><span class="kt">beken_thread_function_t</span> <span class="n">entry</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">void</span> <span class="nf">start_application_processor</span><span class="p">(</span><span class="kt">beken_thread_arg_t</span> <span class="n">arg</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">arg</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOGI</span><span class="p">(</span><span class="s">&#34;hotspot&#34;</span><span class="p">,</span> <span class="s">&#34;READY: BK7258 CP startup</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOG_ON_ERR</span><span class="p">(</span><span class="nf">bk_pm_module_vote_boot_cp1_ctrl</span><span class="p">(</span><span class="n">PM_BOOT_CP1_MODULE_NAME_APP</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                                                  <span class="n">PM_POWER_MODULE_STATE_ON</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">rtos_set_user_app_entry</span><span class="p">(</span><span class="n">start_application_processor</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="nf">bk_init</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>用一行 <code>cp/CMakeLists.txt</code> 将这个入口注册为 CP 组件。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-cmake" data-lang="cmake"><span class="line"><span class="cl"><span class="nb">armino_component_register</span><span class="p">(</span><span class="s">SRCS</span> <span class="s">cp_main.c</span> <span class="s">INCLUDE_DIRS</span> <span class="s">.</span> <span class="s">PRIV_REQUIRES</span> <span class="s">bk_init</span><span class="p">)</span><span class="err">
+</span></span></span></code></pre></td></tr></table>
+</div>
+</div><h2 id="在-ap-入口配置-softap">在 AP 入口配置 SoftAP
+</h2><p>把下面的代码保存为 <code>wifi_test_hotspot/ap/ap_main.c</code>。AP 的 <code>bk_init()</code> 会初始化网络接口和 Wi-Fi 子系统。接下来给热点接口设置 IPv4 参数、设置无线参数，最后调用 <code>bk_wifi_ap_start()</code>。前两步任何一步返回错误，程序都会把错误码交给 <code>main()</code> 打印。只有启动 API 成功返回，程序才打印 <code>READY</code>。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt"> 1
+</span><span class="lnt"> 2
+</span><span class="lnt"> 3
+</span><span class="lnt"> 4
+</span><span class="lnt"> 5
+</span><span class="lnt"> 6
+</span><span class="lnt"> 7
+</span><span class="lnt"> 8
+</span><span class="lnt"> 9
+</span><span class="lnt">10
+</span><span class="lnt">11
+</span><span class="lnt">12
+</span><span class="lnt">13
+</span><span class="lnt">14
+</span><span class="lnt">15
+</span><span class="lnt">16
+</span><span class="lnt">17
+</span><span class="lnt">18
+</span><span class="lnt">19
+</span><span class="lnt">20
+</span><span class="lnt">21
+</span><span class="lnt">22
+</span><span class="lnt">23
+</span><span class="lnt">24
+</span><span class="lnt">25
+</span><span class="lnt">26
+</span><span class="lnt">27
+</span><span class="lnt">28
+</span><span class="lnt">29
+</span><span class="lnt">30
+</span><span class="lnt">31
+</span><span class="lnt">32
+</span><span class="lnt">33
+</span><span class="lnt">34
+</span><span class="lnt">35
+</span><span class="lnt">36
+</span><span class="lnt">37
+</span><span class="lnt">38
+</span><span class="lnt">39
+</span><span class="lnt">40
+</span><span class="lnt">41
+</span><span class="lnt">42
+</span><span class="lnt">43
+</span><span class="lnt">44
+</span><span class="lnt">45
+</span><span class="lnt">46
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;bk_private/bk_init.h&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;components/log.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;components/netif.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;modules/wifi.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>
+</span></span><span class="line"><span class="cl"><span class="cp">#define HOTSPOT_SSID &#34;BK7258-DEMO-1202&#34;
+</span></span></span><span class="line"><span class="cl"><span class="cp">#define HOTSPOT_IP   &#34;192.168.188.1&#34;
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">char</span> <span class="n">tag</span><span class="p">[]</span> <span class="o">=</span> <span class="s">&#34;hotspot&#34;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">bk_err_t</span> <span class="nf">start_hotspot</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">const</span> <span class="kt">netif_ip4_config_t</span> <span class="n">address</span> <span class="o">=</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="p">.</span><span class="n">ip</span> <span class="o">=</span> <span class="n">HOTSPOT_IP</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="p">.</span><span class="n">mask</span> <span class="o">=</span> <span class="s">&#34;255.255.255.0&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="p">.</span><span class="n">gateway</span> <span class="o">=</span> <span class="n">HOTSPOT_IP</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="p">.</span><span class="n">dns</span> <span class="o">=</span> <span class="n">HOTSPOT_IP</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="p">};</span>
+</span></span><span class="line"><span class="cl">    <span class="k">const</span> <span class="kt">wifi_ap_config_t</span> <span class="n">hotspot</span> <span class="o">=</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="p">.</span><span class="n">ssid</span> <span class="o">=</span> <span class="n">HOTSPOT_SSID</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="p">.</span><span class="n">channel</span> <span class="o">=</span> <span class="mi">11</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="p">.</span><span class="n">security</span> <span class="o">=</span> <span class="n">WIFI_SECURITY_NONE</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="p">};</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_RETURN_ON_ERR</span><span class="p">(</span><span class="nf">bk_netif_set_ip4_config</span><span class="p">(</span><span class="n">NETIF_IF_AP</span><span class="p">,</span> <span class="o">&amp;</span><span class="n">address</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_RETURN_ON_ERR</span><span class="p">(</span><span class="nf">bk_wifi_ap_set_config</span><span class="p">(</span><span class="o">&amp;</span><span class="n">hotspot</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="nf">bk_wifi_ap_start</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">int</span> <span class="n">ret</span> <span class="o">=</span> <span class="nf">bk_init</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">ret</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s">&#34;AP initialization failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">ret</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="n">ret</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="n">ret</span> <span class="o">=</span> <span class="nf">start_hotspot</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">ret</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s">&#34;SoftAP startup failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">ret</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="n">ret</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOGI</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s">&#34;READY: SoftAP ssid=%s ip=%s</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">HOTSPOT_SSID</span><span class="p">,</span> <span class="n">HOTSPOT_IP</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">BK_OK</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>在 <code>ap/CMakeLists.txt</code> 注册入口，并列出代码用到的三个组件。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-cmake" data-lang="cmake"><span class="line"><span class="cl"><span class="nb">armino_component_register</span><span class="p">(</span><span class="s">SRCS</span> <span class="s">ap_main.c</span> <span class="s">INCLUDE_DIRS</span> <span class="s">.</span> <span class="s">PRIV_REQUIRES</span> <span class="s">bk_init</span> <span class="s">bk_netif</span> <span class="s">bk_wifi</span><span class="p">)</span><span class="err">
+</span></span></span></code></pre></td></tr></table>
+</div>
+</div><div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>参数</th>
+          <th>本例设置</th>
+          <th>修改位置</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>热点名</td>
+          <td><code>BK7258-DEMO-1202</code></td>
+          <td><code>HOTSPOT_SSID</code>。配置和 READY 日志共用这个宏。</td>
+      </tr>
+      <tr>
+          <td>热点地址、网关和 DNS</td>
+          <td><code>192.168.188.1</code></td>
+          <td><code>HOTSPOT_IP</code></td>
+      </tr>
+      <tr>
+          <td>子网掩码</td>
+          <td><code>255.255.255.0</code></td>
+          <td><code>address.mask</code></td>
+      </tr>
+      <tr>
+          <td>信道</td>
+          <td>11</td>
+          <td><code>hotspot.channel</code></td>
+      </tr>
+      <tr>
+          <td>认证</td>
+          <td>开放，无密码</td>
+          <td><code>hotspot.security = WIFI_SECURITY_NONE</code></td>
+      </tr>
+  </tbody>
+</table></div>
+<h2 id="首次编译遇到的-const-错误">首次编译遇到的 const 错误
+</h2><p>第一版把日志标签定义成 <code>static const char *const tag = &quot;hotspot&quot;;</code>。编译停在 <code>ap_main.c</code> 的日志调用处，GCC 提示传参会丢弃 <code>const</code> 限定。沿着 <code>ap/include/components/log.h</code> 里的 <code>BK_LOGI</code> 和 <code>BK_LOGE</code> 展开宏，最终调用的是 <code>ap/include/components/system.h</code> 中的 <code>bk_printf_ext()</code>。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="kt">void</span> <span class="nf">bk_printf_ext</span><span class="p">(</span><span class="kt">int</span> <span class="n">level</span><span class="p">,</span> <span class="kt">char</span> <span class="o">*</span><span class="n">tag</span><span class="p">,</span> <span class="k">const</span> <span class="kt">char</span> <span class="o">*</span><span class="n">fmt</span><span class="p">,</span> <span class="p">...);</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>第二个参数要求可写的字符指针，而 <code>const char *const</code> 指向只读字符。工程使用 <code>-Werror</code>，这条类型诊断足以终止构建。把标签改成前面完整代码中的 <code>static char tag[] = &quot;hotspot&quot;;</code> 后，传参类型匹配，AP 重新编译通过。</p>
+<p>为保留可核对的诊断，本次又从这个 AP 的 <code>compile_commands.json</code> 提取真实编译命令，仅在临时副本中还原原先的声明。GCC 在源文件第 34、40、44 行的三个日志调用上再次报错。下面是独立复现的完整输出，首次失败发生在更早的完整工程构建中。</p>
+<pre><code>BK7258 Wi-Fi hotspot | independent fault reproduction
+Captured 2026-12-02T01:39:28+08:00
+Compiler: arm-none-eabi-gcc.exe (GNU Arm Embedded Toolchain 10.3-2021.10) 10.3.1 20210824 (release)
+Compilation database: E:\Code\BK7258_demo\wifi_test_hotspot\build\bk7258\wifi_test_hotspot\bk7258_ap\compile_commands.json
+Matched translation unit: E:\Code\BK7258_demo\wifi_test_hotspot\ap\ap_main.c
+Temporary translation unit: D:\BK\article-drafts\hotspot-const-repro-ftgqptl_\ap_main.c
+Reintroduced declaration: static const char *const tag = &quot;hotspot&quot;;
+Preserved target, preprocessor, include and warning options from the matched entry.
+Invoked -fsyntax-only in the original compilation directory, without object or dependency output.
+Compiler exit code: 1
+
+In file included from D:\BK\article-drafts\hotspot-const-repro-ftgqptl_\ap_main.c:2:
+D:\BK\article-drafts\hotspot-const-repro-ftgqptl_\ap_main.c: In function &#x27;main&#x27;:
+D:\BK\article-drafts\hotspot-const-repro-ftgqptl_\ap_main.c:34:17: error: passing argument 2 of &#x27;bk_printf_ext&#x27; discards &#x27;const&#x27; qualifier from pointer target type [-Werror=discarded-qualifiers]
+   34 |         BK_LOGE(tag, &quot;AP initialization failed (%d)\r\n&quot;, ret);
+      |                 ^~~
+D:/BK/bk_avdk_smp_sdk/ap/include/components/log.h:58:74: note: in definition of macro &#x27;BK_LOGE&#x27;
+   58 | #define BK_LOGE( tag, format, ... )         _BK_LOG_PRINTF(BK_LOG_ERROR, tag, format,  ##__VA_ARGS__)
+      |                                                                          ^~~
+In file included from D:/BK/bk_avdk_smp_sdk/ap/include/common/bk_assert.h:18,
+                 from D:/BK/bk_avdk_smp_sdk/ap/include/common/bk_generic.h:23,
+                 from D:/BK/bk_avdk_smp_sdk/ap/include/common/bk_include.h:23,
+                 from D:/BK/bk_avdk_smp_sdk/ap/include/os/os.h:17,
+                 from D:/BK/bk_avdk_smp_sdk/ap/include/components/log.h:21,
+                 from D:\BK\article-drafts\hotspot-const-repro-ftgqptl_\ap_main.c:2:
+D:/BK/bk_avdk_smp_sdk/ap/include/components/system.h:155:38: note: expected &#x27;char *&#x27; but argument is of type &#x27;const char * const&#x27;
+  155 | void bk_printf_ext(int level, char * tag, const char *fmt, ...);
+      |                               ~~~~~~~^~~
+In file included from D:\BK\article-drafts\hotspot-const-repro-ftgqptl_\ap_main.c:2:
+D:\BK\article-drafts\hotspot-const-repro-ftgqptl_\ap_main.c:40:17: error: passing argument 2 of &#x27;bk_printf_ext&#x27; discards &#x27;const&#x27; qualifier from pointer target type [-Werror=discarded-qualifiers]
+   40 |         BK_LOGE(tag, &quot;SoftAP startup failed (%d)\r\n&quot;, ret);
+      |                 ^~~
+D:/BK/bk_avdk_smp_sdk/ap/include/components/log.h:58:74: note: in definition of macro &#x27;BK_LOGE&#x27;
+   58 | #define BK_LOGE( tag, format, ... )         _BK_LOG_PRINTF(BK_LOG_ERROR, tag, format,  ##__VA_ARGS__)
+      |                                                                          ^~~
+In file included from D:/BK/bk_avdk_smp_sdk/ap/include/common/bk_assert.h:18,
+                 from D:/BK/bk_avdk_smp_sdk/ap/include/common/bk_generic.h:23,
+                 from D:/BK/bk_avdk_smp_sdk/ap/include/common/bk_include.h:23,
+                 from D:/BK/bk_avdk_smp_sdk/ap/include/os/os.h:17,
+                 from D:/BK/bk_avdk_smp_sdk/ap/include/components/log.h:21,
+                 from D:\BK\article-drafts\hotspot-const-repro-ftgqptl_\ap_main.c:2:
+D:/BK/bk_avdk_smp_sdk/ap/include/components/system.h:155:38: note: expected &#x27;char *&#x27; but argument is of type &#x27;const char * const&#x27;
+  155 | void bk_printf_ext(int level, char * tag, const char *fmt, ...);
+      |                               ~~~~~~~^~~
+In file included from D:\BK\article-drafts\hotspot-const-repro-ftgqptl_\ap_main.c:2:
+D:\BK\article-drafts\hotspot-const-repro-ftgqptl_\ap_main.c:44:13: error: passing argument 2 of &#x27;bk_printf_ext&#x27; discards &#x27;const&#x27; qualifier from pointer target type [-Werror=discarded-qualifiers]
+   44 |     BK_LOGI(tag, &quot;READY: SoftAP ssid=%s ip=%s\r\n&quot;, HOTSPOT_SSID, HOTSPOT_IP);
+      |             ^~~
+D:/BK/bk_avdk_smp_sdk/ap/include/components/log.h:74:73: note: in definition of macro &#x27;BK_LOGI&#x27;
+   74 | #define BK_LOGI( tag, format, ... )         _BK_LOG_PRINTF(BK_LOG_INFO, tag, format,  ##__VA_ARGS__)
+      |                                                                         ^~~
+In file included from D:/BK/bk_avdk_smp_sdk/ap/include/common/bk_assert.h:18,
+                 from D:/BK/bk_avdk_smp_sdk/ap/include/common/bk_generic.h:23,
+                 from D:/BK/bk_avdk_smp_sdk/ap/include/common/bk_include.h:23,
+                 from D:/BK/bk_avdk_smp_sdk/ap/include/os/os.h:17,
+                 from D:/BK/bk_avdk_smp_sdk/ap/include/components/log.h:21,
+                 from D:\BK\article-drafts\hotspot-const-repro-ftgqptl_\ap_main.c:2:
+D:/BK/bk_avdk_smp_sdk/ap/include/components/system.h:155:38: note: expected &#x27;char *&#x27; but argument is of type &#x27;const char * const&#x27;
+  155 | void bk_printf_ext(int level, char * tag, const char *fmt, ...);
+      |                               ~~~~~~~^~~
+cc1.exe: all warnings being treated as errors
+</code></pre>
+<h2 id="编译并找到整包">编译并找到整包
+</h2><p>本例的 Windows 编译入口位于工程上一级目录。环境搭好后，可以在 PowerShell 运行入口脚本并查看日志末行。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span><span class="lnt">3
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nb">cd </span><span class="n">E:</span><span class="p">\</span><span class="n">Code</span><span class="p">\</span><span class="n">BK7258_demo</span>
+</span></span><span class="line"><span class="cl"><span class="p">.\</span><span class="n">build</span><span class="p">.</span><span class="py">bat</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Get-Content</span> <span class="p">.\</span><span class="n">wifi_test_hotspot</span><span class="p">\</span><span class="n">build</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="py">log</span> <span class="n">-Tail</span> <span class="mf">1</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>这次日志末行为 <code>EXIT=0</code>。用于整包下载的文件位于 <code>wifi_test_hotspot\build\bk7258\wifi_test_hotspot\package\all-app.bin</code>。本次实测镜像的大小和 SHA-256 见文末记录。两次构建的工具版本、配置和构建时间都可能影响结果，这个摘要用于核对本文这一次产物。</p>
+<p>我另外按照本次生成的分区表，用原始 bootloader、CP 和 AP 二进制重建了一份完整镜像。bootloader 连同 OTA 分区表从 <code>0x00000000</code> 开始，CP 从 <code>0x00011000</code> 开始，AP 从 <code>0x00165000</code> 开始。每 32 字节数据附加两字节 CRC16，并按 SDK 规则填充分区空隙和文件末尾。重建结果与 <code>all-app.bin</code> 逐字节一致，本次 AP 二进制也含有新 SSID。</p>
+<h2 id="上板后怎样认出这份固件">上板后怎样认出这份固件
+</h2><p>使用设备管理器中开发板对应的 CH340 端口，烧录整包 <code>all-app.bin</code>，起始地址为 <code>0x0</code>。烧录程序释放端口后，以 <strong>115200、8N1、无流控</strong> 打开同一端口，DTR、RTS 保持未勾选，再复位开发板。<a class="link" href="https://wiki.lckfb.com/zh-hans/bk7258md/basic/burn.html"  target="_blank" rel="noopener"
+    >立创固件烧录说明</a></p>
+<p>启动日志中的 <code>READY</code> 表示热点启动 API 已成功返回。若要在已经运行的板上查询当前状态，可以发送 <code>ap_cmd state</code> 并附加换行（CRLF）。<code>ap_cmd</code> 将命令转发给 AP，回复会列出 SSID、信道和加密方式。手机连接后还可检查分配到的 IP 和默认网关。文末的实测结论只列出本次实际完成的检查。</p>
+<h2 id="源码与相关篇目">源码与相关篇目
+</h2><p><a class="link" href="/downloads/bk7258/bk7258-windows-demos.zip" >下载五个工程的完整源码 ZIP</a>。源码包 SHA-256 为 <code>2bbcb691ee9a178bfa7da3c6ff0721109dbbf990378f2cc62d2b5a473e399086</code>。</p>
+<p>系列其他篇目：<a class="link" href="/p/bk7258-windows-native/" >在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件</a> · <a class="link" href="/p/bk7258-serial-heartbeat/" >用串口心跳确认 CP 和 AP 均已启动</a> · <a class="link" href="/p/bk7258-rtos-queue/" >用 RTOS 队列在两个线程之间传递消息</a> · <a class="link" href="/p/bk7258-wifi-scan/" >扫描周围热点，读取信道与 RSSI</a>。</p>
+<h2 id="本次实板验证">本次实板验证
+</h2><p>开发板报告 SoftAP 已启动，串口命令 ap_cmd state 返回热点名 BK7258-DEMO-1202、信道 11、cipher_type=NONE 和 CMDRSP:OK。Windows 独立扫描也在 2462 MHz 发现同名开放热点。</p>
+<p>验证时间为 2026-12-02T01:37:08.992+08:00，板卡为 立创·实战派 BK7258，串口为 <code>COM10</code>。本次所用 <code>all-app.bin</code> 共 2,095,168 字节，SHA-256 为 <code>e05aa3d3d5a11a45498d6df0246565eac5a3301ae53bc7c7590afb172b8f3ff0</code>。</p>
+<p><a class="link" href="/downloads/bk7258/logs/wifi_test_hotspot-uart.txt" >下载完整实板串口日志，已脱敏</a> · <a class="link" href="/downloads/bk7258/logs/wifi_test_hotspot-build.txt" >下载完整编译日志，已脱敏</a> · <a class="link" href="/downloads/bk7258/logs/wifi_test_hotspot-flash.txt" >下载完整烧录日志</a> · <a class="link" href="/downloads/bk7258/logs/wifi_test_hotspot-host-events.txt" >下载主机操作时间记录</a> · <a class="link" href="/downloads/bk7258/logs/wifi_test_hotspot-aircheck.txt" >下载Windows 无线扫描记录</a> · <a class="link" href="/downloads/bk7258/logs/wifi_test_hotspot-const-error.txt" >下载GCC 类型错误的独立复现记录</a></p>
+<p>下面逐行摘自同一份串口记录。</p>
+<pre><code>hotspot:I(114):READY: BK7258 CP startup
+wifid:I(491):[KW:]mm_set_vif_state,vif=1,vif_type=2,is_active=1, aid=0x0,rssi=0
+ap0:hotspot:I(382):READY: SoftAP ssid=BK7258-DEMO-1202 ip=192.168.188.1
+ap0:wifi_cli:I(7699):[KW:]softap: ssid=BK7258-DEMO-1202, channel=11, cipher_type=NONE
+CMDRSP:OK</code></pre>
+<details><summary>展开本次完整串口日志（已脱敏）</summary>
+<pre><code>reboot
+
+se ef:I(5):ENV start address is 0x007FA000, size is 8192 bytes.
+ef:I(7):EasyFlash V4.1.0 is initialize success.
+I(10):driver_init: psram init ok
+sensor:W(10):uncali sdmadc value:[个体校准值]
+rwnx_cal_set_rfconfig(0x102) phy on; rf off
+cal:W(18):temp in otp is:[个体校准值]
+cal:E(110):load polar tab magic code error 0xffffffff
+xtal_cali:[个体校准值]
+cal:I(110):idx:[个体校准值],r:[个体校准值],xtal:[个体校准值],pwr_gain:[个体校准值]
+wifi:I(111):wifi inited(1) ret(0)
+hotspot:I(114):READY: BK7258 CP startup
+ap1:ef:I(0):ENV start address is 0x007FC000, size is 8192 bytes.
+ap0:ef:I(171):EasyFlash V4.1.0 is initialize success.
+ap1:WDRV:W(260):wdrv_tx_cmd_buffer_init, addr[0]=0x28011d30, pattern_addr=0x28011d2c
+ap1:WDRV:W(260):wdrv_tx_cmd_buffer_init, addr[1]=0x28012050, pattern_addr=0x2801204c
+ap1:WDRV:W(260):wdrv_tx_cmd_buffer_init, addr[2]=0x28012370, pattern_addr=0x2801236c
+
+$wakeup
+bluetoot:W(386):bk_bluetooth_init bluetooth already initialised
+wakeup
+ap0:WDRV:W(354):the max conn num is zero, set it is default
+wifi:W(475):the max conn num is zero, set it is default
+wifid:I(486):mm_add_if_req: vif_idx=1, type=2, p2p=0, status=0
+wifid:I(487):chan_ctxt_add: CTXT0,freq2462MHz,bw20MHz,pwr0dBm
+wifid:I(487):chan_reg_fix:VIF1,CTXT0,type2,ctxt_s0,nb_vif0
+wifid:I(491):[KW:]mm_set_vif_state,vif=1,vif_type=2,is_active=1, aid=0x0,rssi=0
+hitf:I(492):start apm success, vif1, channel0, bcmc3
+ap0:hotspot:I(382):READY: SoftAP ssid=BK7258-DEMO-1202 ip=192.168.188.1
+ap_cmd state
+
+
+$ap0:wifi_cli:I(7698):[KW:]sta: 0, ap: 1, b/g/n
+ap0:wifi_cli:I(7699):[KW:]softap: ssid=BK7258-DEMO-1202, channel=11, cipher_type=NONE
+CMDRSP:OK
+
+$
+$</code></pre>
+</details>
+
+</section>
+
+
+    <footer class="article-footer">
+    
+    <section class="article-tags">
+        
+            <a href="/tags/bk7258/">BK7258</a>
+        
+            <a href="/tags/armino/">Armino</a>
+        
+            <a href="/tags/windows/">Windows</a>
+        
+    </section>
+
+
+    <section class="article-lastmod">
+        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-clock" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15 15" />
+</svg>
+
+
+
+        <span>
+            最后更新于 Dec 02, 2026 01:44 &#43;0800
+        </span>
+    </section></footer>
+
+
+    
+</article>
+
+    
+
+    
+
+<aside class="related-content--wrapper">
+    <h2 class="section-title">相关文章</h2>
+    <div class="related-content">
+        <div class="flex article-list--tile">
+            
+                
+<article class="">
+    <a href="/p/bk7258-wifi-scan/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（四）扫描周围热点，读取信道与 RSSI</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-rtos-queue/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（三）用 RTOS 队列在两个线程之间传递消息</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-serial-heartbeat/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（二）用串口心跳确认 CP 和 AP 均已启动</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-windows-native/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（一）在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件</h2>
+        </div>
+    </a>
+</article>
+
+            
+        </div>
+    </div>
+</aside>
+
+     
+    
+        
+    <script src="https://utteranc.es/client.js" 
+        repo="ClingYang/ClingYang.github.io"
+        issue-term="pathname"
+        
+        label="💬comment"
+        
+        crossorigin="anonymous"
+        async
+        >
+</script>
+
+<style>
+    .utterances {
+        max-width: unset;
+    }
+</style>
+
+<script>
+    let utterancesLoaded = false;
+
+    function setUtterancesTheme(theme) {
+        let utterances = document.querySelector('.utterances iframe');
+        if (utterances) {
+            utterances.contentWindow.postMessage(
+                {
+                    type: 'set-theme',
+                    theme: `github-${theme}`
+                },
+                'https://utteranc.es'
+            );
+        }
+    }
+
+    addEventListener('message', event => {
+        if (event.origin !== 'https://utteranc.es') return;
+
+        
+        utterancesLoaded = true;
+        setUtterancesTheme(document.documentElement.dataset.scheme)
+    });
+
+    window.addEventListener('onColorSchemeChange', (e) => {
+        if (!utterancesLoaded) return;
+        setUtterancesTheme(e.detail)
+    })
+</script>
+
+
+    
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+            2020 - 
+        
+        2026 CLing
+    </section>
+    
+    <section class="powerby">
+        
+            世界是你们 <br/>
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="3.29.0">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+
+    
+<div class="pswp" tabindex="-1" role="dialog" aria-hidden="true">
+
+    
+    <div class="pswp__bg"></div>
+
+    
+    <div class="pswp__scroll-wrap">
+
+        
+        <div class="pswp__container">
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+        </div>
+
+        
+        <div class="pswp__ui pswp__ui--hidden">
+
+            <div class="pswp__top-bar">
+
+                
+
+                <div class="pswp__counter"></div>
+
+                <button class="pswp__button pswp__button--close" title="Close (Esc)"></button>
+
+                <button class="pswp__button pswp__button--share" title="Share"></button>
+
+                <button class="pswp__button pswp__button--fs" title="Toggle fullscreen"></button>
+
+                <button class="pswp__button pswp__button--zoom" title="Zoom in/out"></button>
+
+                
+                
+                <div class="pswp__preloader">
+                    <div class="pswp__preloader__icn">
+                        <div class="pswp__preloader__cut">
+                            <div class="pswp__preloader__donut"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pswp__share-modal pswp__share-modal--hidden pswp__single-tap">
+                <div class="pswp__share-tooltip"></div>
+            </div>
+
+            <button class="pswp__button pswp__button--arrow--left" title="Previous (arrow left)">
+            </button>
+
+            <button class="pswp__button pswp__button--arrow--right" title="Next (arrow right)">
+            </button>
+
+            <div class="pswp__caption">
+                <div class="pswp__caption__center"></div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div><script 
+                src="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe.min.js"integrity="sha256-ePwmChbbvXbsO02lbM3HoHbSHTHFAeChekF1xKJdleo="crossorigin="anonymous"
+                defer
+                >
+            </script><script 
+                src="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe-ui-default.min.js"integrity="sha256-UKkzOn/w1mBxRmLLGrSeyB4e1xbrp4xylgAWb3M42pU="crossorigin="anonymous"
+                defer
+                >
+            </script><link 
+                rel="stylesheet" 
+                href="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/default-skin/default-skin.min.css"crossorigin="anonymous"
+            ><link 
+                rel="stylesheet" 
+                href="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe.min.css"crossorigin="anonymous"
+            >
+
+            </main>
+        </div>
+        <script 
+                src="https://cdn.jsdelivr.net/npm/node-vibrant@3.1.6/dist/vibrant.min.js"integrity="sha256-awcR2jno4kI5X0zL8ex0vi2z&#43;KMkF24hUW8WePSA9HM="crossorigin="anonymous"
+                
+                >
+            </script><script type="text/javascript" src="/ts/main.1e9a3bafd846ced4c345d084b355fb8c7bae75701c338f8a1f8a82c780137826.js" defer></script>
+<script>
+    (function () {
+        const customFont = document.createElement('link');
+        customFont.href = "https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap";
+
+        customFont.type = "text/css";
+        customFont.rel = "stylesheet";
+
+        document.head.appendChild(customFont);
+    }());
+</script>
+<style>
+    #TableOfContents > ul, ol {
+        ul, ol {
+            display: none;
+        }
+        .open {
+            display: block;
+        }
+    }
+</style>
+
+<script>
+    function initTocHide() {
+        
+        let toc = document.querySelector(".widget--toc");
+        if (!toc) {
+            return;
+        }
+        
+        window.addEventListener('scroll', function() {
+            
+            let currentLi = document.querySelector(".active-class");
+            if (!currentLi) {
+                return
+            }
+            
+            let elementsByClassName = document.querySelectorAll(".open");
+            if (elementsByClassName.length > 0) {
+                elementsByClassName.forEach((ul) => {
+                    ul.classList.remove("open")
+                })
+            }
+            
+            if (currentLi.children.length > 1) {
+                currentLi.children[1].classList.add("open")
+            }
+            
+            let ul = currentLi.parentElement;
+            do {
+                ul.classList.add("open");
+                ul = ul.parentElement.parentElement
+            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
+        });
+    }
+    initTocHide()
+</script>
+
+    </body>
+</html>

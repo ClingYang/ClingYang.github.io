@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="用 RTOS 队列在两个线程之间传递消息，附完整工程源码、构建记录和实板串口日志。">
+<title>BK7258 原生 Windows 开发（三）用 RTOS 队列在两个线程之间传递消息</title>
+
+<link rel='canonical' href='https://clingyang.github.io/p/bk7258-rtos-queue/'>
+
+<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="BK7258 原生 Windows 开发（三）用 RTOS 队列在两个线程之间传递消息">
+<meta property='og:description' content="用 RTOS 队列在两个线程之间传递消息，附完整工程源码、构建记录和实板串口日志。">
+<meta property='og:url' content='https://clingyang.github.io/p/bk7258-rtos-queue/'>
+<meta property='og:site_name' content='CLing'>
+<meta property='og:type' content='article'><meta property='article:section' content='Post' /><meta property='article:tag' content='BK7258' /><meta property='article:tag' content='Armino' /><meta property='article:tag' content='Windows' /><meta property='article:published_time' content='2026-12-02T00:03:00&#43;08:00'/><meta property='article:modified_time' content='2026-12-02T01:44:07&#43;08:00'/>
+<meta name="twitter:title" content="BK7258 原生 Windows 开发（三）用 RTOS 队列在两个线程之间传递消息">
+<meta name="twitter:description" content="用 RTOS 队列在两个线程之间传递消息，附完整工程源码、构建记录和实板串口日志。">
+    </head>
+    <body class="
+    article-page
+    ">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended"><aside class="sidebar left-sidebar sticky ">
+    <button class="hamburger hamburger--spin" type="button" id="toggle-menu" aria-label="切换菜单">
+        <span class="hamburger-box">
+            <span class="hamburger-inner"></span>
+        </span>
+    </button>
+
+    <header>
+        
+            
+            <figure class="site-avatar">
+                <a href="/">
+                
+                    
+                    
+                    
+                        
+                        <img src="/img/avatar_hu1200063259539398638.png" width="300"
+                            height="290" class="site-logo" loading="lazy" alt="Avatar">
+                    
+                
+                </a>
+                
+                    <span class="emoji">🏀</span>
+                
+            </figure>
+            
+        
+        
+        <div class="site-meta">
+            <h1 class="site-name"><a href="/">CLing</a></h1>
+            <h2 class="site-description">你好 欢迎来到我的博客</h2>
+        </div>
+    </header><ol class="menu" id="main-menu">
+        
+        
+        
+        <li >
+            <a href='/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-home" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <polyline points="5 12 3 12 12 3 21 12 19 12" />
+  <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
+  <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
+</svg>
+
+
+
+                
+                <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/%E5%85%B3%E4%BA%8E/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-user" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="7" r="4" />
+  <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+</svg>
+
+
+
+                
+                <span>关于</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/archives/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-archive" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <rect x="3" y="4" width="18" height="4" rx="2" />
+  <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10" />
+  <line x1="10" y1="12" x2="14" y2="12" />
+</svg>
+
+
+
+                
+                <span>档案</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/%E6%8A%80%E6%9C%AF%E9%93%BE%E6%8E%A5/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
+  <path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" />
+</svg>
+
+
+
+                
+                <span>技术链接</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/search/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-search" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="10" cy="10" r="7" />
+  <line x1="21" y1="21" x2="15" y2="15" />
+</svg>
+
+
+
+                
+                <span>搜索</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/web-flash/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
+  <path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" />
+</svg>
+
+
+
+                
+                <span>网页烧录</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/excel/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>Excel教程</span>
+            </a>
+        </li>
+        
+        <li class="menu-bottom-section">
+            <ol class="menu">
+
+                
+                    <li id="dark-mode-toggle">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-left" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="8" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg>
+
+
+
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-right" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="16" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg>
+
+
+
+                        <span>暗色模式</span>
+                    </li>
+                
+            </ol>
+        </li>
+    </ol>
+</aside>
+
+    <aside class="sidebar right-sidebar sticky">
+        
+            
+                
+    <section class="widget archives">
+        <div class="widget-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+        </div>
+        <h2 class="widget-title section-title">目录</h2>
+        
+        <div class="widget--toc">
+            <nav id="TableOfContents">
+  <ol>
+    <li><a href="#建立一个能独立打包的工程">建立一个能独立打包的工程</a></li>
+    <li><a href="#一条消息怎样从写端到读端">一条消息怎样从写端到读端</a></li>
+    <li><a href="#ap-完整实现">AP 完整实现</a></li>
+    <li><a href="#cp-完整入口">CP 完整入口</a></li>
+    <li><a href="#按序号读串口">按序号读串口</a></li>
+    <li><a href="#源码与相关篇目">源码与相关篇目</a></li>
+    <li><a href="#本次实板验证">本次实板验证</a></li>
+  </ol>
+</nav>
+        </div>
+    </section>
+
+            
+        
+    </aside>
+
+
+            <main class="main full-width">
+    <article class="main-article">
+    <header class="article-header">
+
+    <div class="article-details">
+    
+    <header class="article-category">
+        
+            <a href="/categories/%E5%8D%95%E7%89%87%E6%9C%BA/" >
+                单片机
+            </a>
+        
+    </header>
+    
+
+    <div class="article-title-wrapper">
+        <h2 class="article-title">
+            <a href="/p/bk7258-rtos-queue/">BK7258 原生 Windows 开发（三）用 RTOS 队列在两个线程之间传递消息</a>
+        </h2>
+    
+        
+        <h3 class="article-subtitle">
+            用 RTOS 队列在两个线程之间传递消息，附完整工程源码、构建记录和实板串口日志。
+        </h3>
+        
+    </div>
+
+    
+    
+    
+    
+    <footer class="article-time">
+        
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-calendar-time" width="56" height="56" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M11.795 21h-6.795a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4" />
+  <circle cx="18" cy="18" r="4" />
+  <path d="M15 3v4" />
+  <path d="M7 3v4" />
+  <path d="M3 11h16" />
+  <path d="M18 16.496v1.504l1 1" />
+</svg>
+                <time class="article-time--published">2026-12-02</time>
+            </div>
+        
+
+        
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-clock" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15 15" />
+</svg>
+
+
+
+                <time class="article-time--reading">
+                    阅读时长: 5 分钟
+                </time>
+            </div>
+        
+    </footer>
+    
+
+    
+</div>
+
+</header>
+
+    <section class="article-content">
+    
+    
+    <p>采样线程拿到一条记录后，如何把它交给另一个线程处理？这个 BK7258 示例让两个 AP 线程共享一条有四个槽位的 FreeRTOS 队列。生产者给每条消息写入序号和生成时间，消费者按顺序取出并计算消息年龄。两端凭同一个序号就能在串口日志中配对。</p>
+<h2 id="建立一个能独立打包的工程">建立一个能独立打包的工程
+</h2><p><code>rtos_queue</code> 基于 Armino SMP <code>release/v3.1.1.10</code> 的 <code>projects/app</code>，对应提交 <code>398cab28</code>。工程保留 <code>cp/config/bk7258</code>、<code>ap/config/bk7258_ap</code> 和 <code>partitions/bk7258</code>。CPU0 上的 CP 在启动回调里请求启动 AP。队列、队列句柄和两个工作线程都在 AP 镜像里，整个示例只占用一条应用消息队列。</p>
+<p>在本文的 Windows 环境中，SDK 和工具装在 <code>D:\BK</code>。Armino Bash 0.3.0 提供 Arm GCC 10.3.1、GNU Make 4.4.1、Ninja 1.13.2 和内嵌 Python 3.12.10，CMake 取 Windows 3.28.6。使用示例集根目录的构建脚本，参数选择 <code>rtos_queue</code>。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span><span class="lnt">3
+</span><span class="lnt">4
+</span><span class="lnt">5
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nb">Set-Location</span> <span class="n">E:</span><span class="p">\</span><span class="n">Code</span><span class="p">\</span><span class="n">BK7258_demo</span>
+</span></span><span class="line"><span class="cl"><span class="p">.\</span><span class="n">build</span><span class="p">.</span><span class="py">bat</span> <span class="n">rtos_queue</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Get-Content</span> <span class="p">.\</span><span class="n">rtos_queue</span><span class="p">\</span><span class="n">build</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="py">log</span> <span class="n">-Tail</span> <span class="mf">8</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Get-Item</span> <span class="p">.\</span><span class="n">rtos_queue</span><span class="p">\</span><span class="n">build</span><span class="p">\</span><span class="n">bk7258</span><span class="p">\</span><span class="n">rtos_queue</span><span class="p">\</span><span class="n">package</span><span class="p">\</span><span class="nb">all-app</span><span class="p">.</span><span class="py">bin</span> <span class="p">|</span>
+</span></span><span class="line"><span class="cl">    <span class="nb">Select-Object</span> <span class="n">FullName</span><span class="p">,</span> <span class="n">Length</span><span class="p">,</span> <span class="n">LastWriteTime</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>成功时本次构建日志末行为 <code>EXIT=0</code>，包目录有非空的 <code>all-app.bin</code>。构建入口需要项目根目录的 <code>CMakeLists.txt</code> 和 <code>pj_config.mk</code>，以及 AP、CP 各自的组件定义。AP 组件将 <code>ap_main.c</code> 登记为源文件，同时声明使用 <code>bk_init</code> 和 <code>bk_rtos</code>。</p>
+<h2 id="一条消息怎样从写端到读端">一条消息怎样从写端到读端
+</h2><ol>
+<li>AP 调用 <code>bk_init()</code> 后，用 <code>rtos_init_queue(&amp;queue, &quot;messages&quot;, sizeof(queue_message_t), QUEUE_DEPTH)</code> 建队列。第三个参数是每个槽位的字节数，第四个是可排队的消息条数。结构体只有两个 <code>uint32_t</code> 字段。写端和读端共用同一个类型，缓冲区大小与队列配置一致。</li>
+<li>AP 先创建消费者，消费者再创建生产者。两者使用 <code>BEKEN_APPLICATION_PRIORITY</code>，每个线程各有 2048 字节栈。正常运行时队列和线程持续存在。消费者创建失败时，AP 回收队列。生产者创建失败时，消费者回收队列并调用 <code>rtos_delete_thread(NULL)</code> 结束自身。</li>
+<li>生产者在栈上构造一条消息，调用 <code>rtos_push_to_queue(&amp;queue, &amp;message, 100)</code>。SDK 把结构体按值复制进队列，因此下一轮可复用局部变量。发送端最多等待约 100 ms，记录成功或失败，本轮结束后延时约 1000 ms。队列满且超时时会丢弃本条并记录序号，下轮继续发送。</li>
+<li>消费者用 <code>rtos_pop_from_queue(&amp;queue, &amp;message, BEKEN_WAIT_FOREVER)</code> 阻塞等消息。收到后计算当前 RTOS 时间与写入消息的 <code>created_ms</code> 之差。这个数值涵盖发送端等待队列空位、排队和调度到消费线程所用的时间。两个时间戳共用 AP 的 RTOS 时钟。</li>
+</ol>
+<p>发送和接收接口的最后一个参数均以毫秒表示，<code>BEKEN_WAIT_FOREVER</code> 是特殊等待值。<code>PRODUCER_PERIOD_MS</code> 控制生产间隔，<code>QUEUE_DEPTH</code> 控制可缓冲的条数。若要观察队列逐渐堆满，可在消费者成功处理消息后临时加入 <code>rtos_delay_milliseconds(2000)</code>，然后重新构建。这样消费者平均每两秒处理一条，而生产者大约每秒尝试发送一条。</p>
+<h2 id="ap-完整实现">AP 完整实现
+</h2><div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt"> 1
+</span><span class="lnt"> 2
+</span><span class="lnt"> 3
+</span><span class="lnt"> 4
+</span><span class="lnt"> 5
+</span><span class="lnt"> 6
+</span><span class="lnt"> 7
+</span><span class="lnt"> 8
+</span><span class="lnt"> 9
+</span><span class="lnt">10
+</span><span class="lnt">11
+</span><span class="lnt">12
+</span><span class="lnt">13
+</span><span class="lnt">14
+</span><span class="lnt">15
+</span><span class="lnt">16
+</span><span class="lnt">17
+</span><span class="lnt">18
+</span><span class="lnt">19
+</span><span class="lnt">20
+</span><span class="lnt">21
+</span><span class="lnt">22
+</span><span class="lnt">23
+</span><span class="lnt">24
+</span><span class="lnt">25
+</span><span class="lnt">26
+</span><span class="lnt">27
+</span><span class="lnt">28
+</span><span class="lnt">29
+</span><span class="lnt">30
+</span><span class="lnt">31
+</span><span class="lnt">32
+</span><span class="lnt">33
+</span><span class="lnt">34
+</span><span class="lnt">35
+</span><span class="lnt">36
+</span><span class="lnt">37
+</span><span class="lnt">38
+</span><span class="lnt">39
+</span><span class="lnt">40
+</span><span class="lnt">41
+</span><span class="lnt">42
+</span><span class="lnt">43
+</span><span class="lnt">44
+</span><span class="lnt">45
+</span><span class="lnt">46
+</span><span class="lnt">47
+</span><span class="lnt">48
+</span><span class="lnt">49
+</span><span class="lnt">50
+</span><span class="lnt">51
+</span><span class="lnt">52
+</span><span class="lnt">53
+</span><span class="lnt">54
+</span><span class="lnt">55
+</span><span class="lnt">56
+</span><span class="lnt">57
+</span><span class="lnt">58
+</span><span class="lnt">59
+</span><span class="lnt">60
+</span><span class="lnt">61
+</span><span class="lnt">62
+</span><span class="lnt">63
+</span><span class="lnt">64
+</span><span class="lnt">65
+</span><span class="lnt">66
+</span><span class="lnt">67
+</span><span class="lnt">68
+</span><span class="lnt">69
+</span><span class="lnt">70
+</span><span class="lnt">71
+</span><span class="lnt">72
+</span><span class="lnt">73
+</span><span class="lnt">74
+</span><span class="lnt">75
+</span><span class="lnt">76
+</span><span class="lnt">77
+</span><span class="lnt">78
+</span><span class="lnt">79
+</span><span class="lnt">80
+</span><span class="lnt">81
+</span><span class="lnt">82
+</span><span class="lnt">83
+</span><span class="lnt">84
+</span><span class="lnt">85
+</span><span class="lnt">86
+</span><span class="lnt">87
+</span><span class="lnt">88
+</span><span class="lnt">89
+</span><span class="lnt">90
+</span><span class="lnt">91
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;bk_private/bk_init.h&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;components/log.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;os/os.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;stdint.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>
+</span></span><span class="line"><span class="cl"><span class="cp">#define QUEUE_DEPTH        4U
+</span></span></span><span class="line"><span class="cl"><span class="cp">#define PRODUCER_PERIOD_MS 1000U
+</span></span></span><span class="line"><span class="cl"><span class="cp">#define SEND_TIMEOUT_MS    100U
+</span></span></span><span class="line"><span class="cl"><span class="cp">#define WORKER_STACK_BYTES 2048U
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>
+</span></span><span class="line"><span class="cl"><span class="k">typedef</span> <span class="k">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">uint32_t</span> <span class="n">sequence</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">uint32_t</span> <span class="n">created_ms</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span> <span class="kt">queue_message_t</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">char</span> <span class="n">tag</span><span class="p">[]</span> <span class="o">=</span> <span class="s">&#34;rtos_queue&#34;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">beken_queue_t</span> <span class="n">queue</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">void</span> <span class="nf">produce_messages</span><span class="p">(</span><span class="kt">beken_thread_arg_t</span> <span class="n">arg</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">arg</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">uint32_t</span> <span class="n">sequence</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="p">(;;)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="kt">queue_message_t</span> <span class="n">message</span> <span class="o">=</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="p">.</span><span class="n">sequence</span> <span class="o">=</span> <span class="o">++</span><span class="n">sequence</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">            <span class="p">.</span><span class="n">created_ms</span> <span class="o">=</span> <span class="nf">rtos_get_time</span><span class="p">(),</span>
+</span></span><span class="line"><span class="cl">        <span class="p">};</span>
+</span></span><span class="line"><span class="cl">        <span class="kt">bk_err_t</span> <span class="n">err</span> <span class="o">=</span> <span class="nf">rtos_push_to_queue</span><span class="p">(</span><span class="o">&amp;</span><span class="n">queue</span><span class="p">,</span> <span class="o">&amp;</span><span class="n">message</span><span class="p">,</span> <span class="n">SEND_TIMEOUT_MS</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">==</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="nf">BK_LOGI</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s">&#34;producer sent seq=%lu</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="p">(</span><span class="kt">unsigned</span> <span class="kt">long</span><span class="p">)</span><span class="n">message</span><span class="p">.</span><span class="n">sequence</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s">&#34;producer dropped seq=%lu (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                    <span class="p">(</span><span class="kt">unsigned</span> <span class="kt">long</span><span class="p">)</span><span class="n">message</span><span class="p">.</span><span class="n">sequence</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">rtos_delay_milliseconds</span><span class="p">(</span><span class="n">PRODUCER_PERIOD_MS</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">void</span> <span class="nf">consume_messages</span><span class="p">(</span><span class="kt">beken_thread_arg_t</span> <span class="n">arg</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">arg</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">beken_thread_t</span> <span class="n">producer</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">bk_err_t</span> <span class="n">err</span> <span class="o">=</span> <span class="nf">rtos_create_thread</span><span class="p">(</span><span class="o">&amp;</span><span class="n">producer</span><span class="p">,</span> <span class="n">BEKEN_APPLICATION_PRIORITY</span><span class="p">,</span> <span class="s">&#34;queue_writer&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                                      <span class="n">produce_messages</span><span class="p">,</span> <span class="n">WORKER_STACK_BYTES</span><span class="p">,</span> <span class="nb">NULL</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s">&#34;producer task creation failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">rtos_deinit_queue</span><span class="p">(</span><span class="o">&amp;</span><span class="n">queue</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">rtos_delete_thread</span><span class="p">(</span><span class="nb">NULL</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="p">(;;)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="kt">queue_message_t</span> <span class="n">message</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="n">err</span> <span class="o">=</span> <span class="nf">rtos_pop_from_queue</span><span class="p">(</span><span class="o">&amp;</span><span class="n">queue</span><span class="p">,</span> <span class="o">&amp;</span><span class="n">message</span><span class="p">,</span> <span class="n">BEKEN_WAIT_FOREVER</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s">&#34;consumer receive failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">            <span class="nf">rtos_delay_milliseconds</span><span class="p">(</span><span class="n">SEND_TIMEOUT_MS</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">            <span class="k">continue</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">        <span class="kt">uint32_t</span> <span class="n">age_ms</span> <span class="o">=</span> <span class="nf">rtos_get_time</span><span class="p">()</span> <span class="o">-</span> <span class="n">message</span><span class="p">.</span><span class="n">created_ms</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGI</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s">&#34;consumer received seq=%lu age_ms=%lu</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                <span class="p">(</span><span class="kt">unsigned</span> <span class="kt">long</span><span class="p">)</span><span class="n">message</span><span class="p">.</span><span class="n">sequence</span><span class="p">,</span> <span class="p">(</span><span class="kt">unsigned</span> <span class="kt">long</span><span class="p">)</span><span class="n">age_ms</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">bk_err_t</span> <span class="n">err</span> <span class="o">=</span> <span class="nf">bk_init</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s">&#34;AP initialization failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="n">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="n">err</span> <span class="o">=</span> <span class="nf">rtos_init_queue</span><span class="p">(</span><span class="o">&amp;</span><span class="n">queue</span><span class="p">,</span> <span class="s">&#34;messages&#34;</span><span class="p">,</span> <span class="k">sizeof</span><span class="p">(</span><span class="kt">queue_message_t</span><span class="p">),</span> <span class="n">QUEUE_DEPTH</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s">&#34;queue creation failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="n">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOGI</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s">&#34;READY: queue depth=%u producer_period_ms=%u</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">            <span class="n">QUEUE_DEPTH</span><span class="p">,</span> <span class="n">PRODUCER_PERIOD_MS</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">beken_thread_t</span> <span class="n">consumer</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">err</span> <span class="o">=</span> <span class="nf">rtos_create_thread</span><span class="p">(</span><span class="o">&amp;</span><span class="n">consumer</span><span class="p">,</span> <span class="n">BEKEN_APPLICATION_PRIORITY</span><span class="p">,</span> <span class="s">&#34;queue_reader&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                             <span class="n">consume_messages</span><span class="p">,</span> <span class="n">WORKER_STACK_BYTES</span><span class="p">,</span> <span class="nb">NULL</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">err</span> <span class="o">!=</span> <span class="n">BK_OK</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">BK_LOGE</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s">&#34;consumer task creation failed (%d)</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">,</span> <span class="n">err</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">        <span class="nf">rtos_deinit_queue</span><span class="p">(</span><span class="o">&amp;</span><span class="n">queue</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">err</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><h2 id="cp-完整入口">CP 完整入口
+</h2><div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt"> 1
+</span><span class="lnt"> 2
+</span><span class="lnt"> 3
+</span><span class="lnt"> 4
+</span><span class="lnt"> 5
+</span><span class="lnt"> 6
+</span><span class="lnt"> 7
+</span><span class="lnt"> 8
+</span><span class="lnt"> 9
+</span><span class="lnt">10
+</span><span class="lnt">11
+</span><span class="lnt">12
+</span><span class="lnt">13
+</span><span class="lnt">14
+</span><span class="lnt">15
+</span><span class="lnt">16
+</span><span class="lnt">17
+</span><span class="lnt">18
+</span><span class="lnt">19
+</span><span class="lnt">20
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&#34;bk_private/bk_init.h&#34;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;components/log.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;driver/pwr_clk.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp">#include</span> <span class="cpf">&lt;os/os.h&gt;</span><span class="cp">
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>
+</span></span><span class="line"><span class="cl"><span class="k">extern</span> <span class="kt">void</span> <span class="nf">rtos_set_user_app_entry</span><span class="p">(</span><span class="kt">beken_thread_function_t</span> <span class="n">entry</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">static</span> <span class="kt">void</span> <span class="nf">start_application_processor</span><span class="p">(</span><span class="kt">beken_thread_arg_t</span> <span class="n">arg</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">arg</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOGI</span><span class="p">(</span><span class="s">&#34;rtos_queue&#34;</span><span class="p">,</span> <span class="s">&#34;READY: BK7258 CP startup</span><span class="se">\r\n</span><span class="s">&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">BK_LOG_ON_ERR</span><span class="p">(</span><span class="nf">bk_pm_module_vote_boot_cp1_ctrl</span><span class="p">(</span><span class="n">PM_BOOT_CP1_MODULE_NAME_APP</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                                                  <span class="n">PM_POWER_MODULE_STATE_ON</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">rtos_set_user_app_entry</span><span class="p">(</span><span class="n">start_application_processor</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="nf">bk_init</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><h2 id="按序号读串口">按序号读串口
+</h2><p>UART0 串口使用 115200、8 位数据、无校验、1 位停止、无流控。先打开串口，再复位开发板，可从启动信息开始连续采集。</p>
+<p>搜索 <code>producer sent seq=</code> 与 <code>consumer received seq=</code>，再按相同序号配对，可避开日志标签截断的影响。在 SMP 调度下，入队一旦成功，消费者就可能在生产者打印成功消息前取走记录，所以两行打印顺序可互换。连续两次读时钟碰巧落在同一个 tick 中会得到 <code>age_ms=0</code>。消费者在默认设置下每读一条就重新进入阻塞等待。</p>
+<div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>看到的日志</th>
+          <th>对应的执行位置和检查方向</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td><code>queue creation failed</code></td>
+          <td>建队列时分配失败。检查堆余量、消息长度和队列深度。</td>
+      </tr>
+      <tr>
+          <td><code>consumer task creation failed</code> 或 <code>producer task creation failed</code></td>
+          <td>建线程时失败。检查两份任务栈和控制块所需内存。相应错误分支会释放已建队列。</td>
+      </tr>
+      <tr>
+          <td><code>producer dropped seq=N</code></td>
+          <td>发送操作未成功，这个序号不会进入队列。先看消费端是否变慢、发送等待是否太短，再决定要改处理速度还是缓冲深度。</td>
+      </tr>
+      <tr>
+          <td><code>consumer receive failed</code></td>
+          <td>本轮接收返回了错误，代码延时后重新等待。排查时重点确认队列句柄的有效期，以及其他线程是否误删了队列。</td>
+      </tr>
+  </tbody>
+</table></div>
+<h2 id="源码与相关篇目">源码与相关篇目
+</h2><p><a class="link" href="/downloads/bk7258/bk7258-windows-demos.zip" >下载五个工程的完整源码 ZIP</a>。源码包 SHA-256 为 <code>2bbcb691ee9a178bfa7da3c6ff0721109dbbf990378f2cc62d2b5a473e399086</code>。</p>
+<p>系列其他篇目：<a class="link" href="/p/bk7258-windows-native/" >在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件</a> · <a class="link" href="/p/bk7258-serial-heartbeat/" >用串口心跳确认 CP 和 AP 均已启动</a> · <a class="link" href="/p/bk7258-wifi-scan/" >扫描周围热点，读取信道与 RSSI</a> · <a class="link" href="/p/bk7258-softap/" >创建开放热点并查询 SoftAP 状态</a>。</p>
+<h2 id="本次实板验证">本次实板验证
+</h2><p>实板复位后报告队列深度为 4，生产周期为 1000 ms。序号 1 至 16 均有对应的发送和接收记录，消费时的消息年龄均为 0 ms。</p>
+<p>验证时间为 2026-12-02T01:36:10.129+08:00，板卡为 立创·实战派 BK7258，串口为 <code>COM10</code>。本次所用 <code>all-app.bin</code> 共 2,095,424 字节，SHA-256 为 <code>ba31cf03127ec4669fae7e3673a430a856db7dc0f2a7620406c2f32a865c79aa</code>。</p>
+<p><a class="link" href="/downloads/bk7258/logs/rtos_queue-uart.txt" >下载完整实板串口日志，已脱敏</a> · <a class="link" href="/downloads/bk7258/logs/rtos_queue-build.txt" >下载完整编译日志，已脱敏</a> · <a class="link" href="/downloads/bk7258/logs/rtos_queue-flash.txt" >下载完整烧录日志</a> · <a class="link" href="/downloads/bk7258/logs/rtos_queue-host-events.txt" >下载主机操作时间记录</a></p>
+<p>下面逐行摘自同一份串口记录。</p>
+<pre><code>ap0:rtos_que:I(1356):producer sent seq=2
+ap1:rtos_que:I(1356):consumer received seq=2 age_ms=0
+ap0:rtos_que:I(2356):producer sent seq=3
+ap1:rtos_que:I(2356):consumer received seq=3 age_ms=0
+ap0:rtos_que:I(3356):producer sent seq=4
+ap1:rtos_que:I(3356):consumer received seq=4 age_ms=0
+rtos_que:I(118):READY: BK7258 CP startup
+ap0:rtos_que:I(351):READY: queue depth=4 producer_period_ms=1000
+ap1:rtos_que:I(352):consumer received seq=1 age_ms=0
+ap1:rtos_que:I(352):producer sent seq=1
+ap0:rtos_que:I(1352):producer sent seq=2
+ap1:rtos_que:I(1352):consumer received seq=2 age_ms=0</code></pre>
+<details><summary>展开本次完整串口日志（已脱敏）</summary>
+<pre><code>ap0:rtos_que:I(1356):producer sent seq=2
+ap1:rtos_que:I(1356):consumer received seq=2 age_ms=0
+ap0:rtos_que:I(2356):producer sent seq=3
+ap1:rtos_que:I(2356):consumer received seq=3 age_ms=0
+ap0:rtos_que:I(3356):producer sent seq=4
+ap1:rtos_que:I(3356):consumer received seq=4 age_ms=0
+reboot
+
+se ef:I(5):ENV start address is 0x007FA000, size is 8192 bytes.
+ef:I(7):EasyFlash V4.1.0 is initialize success.
+I(10):driver_init: psram init ok
+sensor:W(10):uncali sdmadc value:[个体校准值]
+rwnx_cal_set_rfconfig(0x102) phy on; rf off
+cal:W(19):temp in otp is:[个体校准值]
+cal:E(113):load polar tab magic code error 0xffffffff
+xtal_cali:[个体校准值]
+cal:I(114):idx:[个体校准值],r:[个体校准值],xtal:[个体校准值],pwr_gain:[个体校准值]
+wifi:I(115):wifi inited(1) ret(0)
+rtos_que:I(118):READY: BK7258 CP startup
+ap1:ef:I(0):ENV start address is 0x007FC000, size is 8192 bytes.
+ap0:ef:I(170):EasyFlash V4.1.0 is initialize success.
+ap1:WDRV:W(259):wdrv_tx_cmd_buffer_init, addr[0]=0x28011d38, pattern_addr=0x28011d34
+ap1:WDRV:W(259):wdrv_tx_cmd_buffer_init, addr[1]=0x28012058, pattern_addr=0x28012054
+ap1:WDRV:W(259):wdrv_tx_cmd_buffer_init, addr[2]=0x28012378, pattern_addr=0x28012374
+
+$wakeup
+bluetoot:W(388):bk_bluetooth_init bluetooth already initialised
+wakeup
+ap0:rtos_que:I(351):READY: queue depth=4 producer_period_ms=1000
+ap1:rtos_que:I(352):consumer received seq=1 age_ms=0
+ap1:rtos_que:I(352):producer sent seq=1
+ap0:rtos_que:I(1352):producer sent seq=2
+ap1:rtos_que:I(1352):consumer received seq=2 age_ms=0
+ap0:rtos_que:I(2352):producer sent seq=3
+ap1:rtos_que:I(2352):consumer received seq=3 age_ms=0
+ap0:rtos_que:I(3352):producer sent seq=4
+ap1:rtos_que:I(3352):consumer received seq=4 age_ms=0
+ap0:rtos_que:I(4352):producer sent seq=5
+ap1:rtos_que:I(4352):consumer received seq=5 age_ms=0
+ap0:rtos_que:I(5352):producer sent seq=6
+ap1:rtos_que:I(5352):consumer received seq=6 age_ms=0
+ap0:rtos_que:I(6352):producer sent seq=7
+ap1:rtos_que:I(6352):consumer received seq=7 age_ms=0
+ap0:rtos_que:I(7352):producer sent seq=8
+ap1:rtos_que:I(7352):consumer received seq=8 age_ms=0
+ap0:rtos_que:I(8352):producer sent seq=9
+ap1:rtos_que:I(8352):consumer received seq=9 age_ms=0
+ap0:rtos_que:I(9352):producer sent seq=10
+ap1:rtos_que:I(9352):consumer received seq=10 age_ms=0
+ap0:rtos_que:I(10352):producer sent seq=11
+ap1:rtos_que:I(10352):consumer received seq=11 age_ms=0
+ap0:rtos_que:I(11352):producer sent seq=12
+ap1:rtos_que:I(11352):consumer received seq=12 age_ms=0
+ap0:rtos_que:I(12352):producer sent seq=13
+ap1:rtos_que:I(12352):consumer received seq=13 age_ms=0
+ap0:rtos_que:I(13352):producer sent seq=14
+ap1:rtos_que:I(13352):consumer received seq=14 age_ms=0
+ap0:rtos_que:I(14352):producer sent seq=15
+ap1:rtos_que:I(14352):consumer received seq=15 age_ms=0
+ap0:rtos_que:I(15352):producer sent seq=16
+ap1:rtos_que:I(15352):consumer received seq=16 age_ms=0
+</code></pre>
+</details>
+
+</section>
+
+
+    <footer class="article-footer">
+    
+    <section class="article-tags">
+        
+            <a href="/tags/bk7258/">BK7258</a>
+        
+            <a href="/tags/armino/">Armino</a>
+        
+            <a href="/tags/windows/">Windows</a>
+        
+    </section>
+
+
+    <section class="article-lastmod">
+        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-clock" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15 15" />
+</svg>
+
+
+
+        <span>
+            最后更新于 Dec 02, 2026 01:44 &#43;0800
+        </span>
+    </section></footer>
+
+
+    
+</article>
+
+    
+
+    
+
+<aside class="related-content--wrapper">
+    <h2 class="section-title">相关文章</h2>
+    <div class="related-content">
+        <div class="flex article-list--tile">
+            
+                
+<article class="">
+    <a href="/p/bk7258-softap/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（五）创建开放热点并查询 SoftAP 状态</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-wifi-scan/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（四）扫描周围热点，读取信道与 RSSI</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-serial-heartbeat/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（二）用串口心跳确认 CP 和 AP 均已启动</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-windows-native/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（一）在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件</h2>
+        </div>
+    </a>
+</article>
+
+            
+        </div>
+    </div>
+</aside>
+
+     
+    
+        
+    <script src="https://utteranc.es/client.js" 
+        repo="ClingYang/ClingYang.github.io"
+        issue-term="pathname"
+        
+        label="💬comment"
+        
+        crossorigin="anonymous"
+        async
+        >
+</script>
+
+<style>
+    .utterances {
+        max-width: unset;
+    }
+</style>
+
+<script>
+    let utterancesLoaded = false;
+
+    function setUtterancesTheme(theme) {
+        let utterances = document.querySelector('.utterances iframe');
+        if (utterances) {
+            utterances.contentWindow.postMessage(
+                {
+                    type: 'set-theme',
+                    theme: `github-${theme}`
+                },
+                'https://utteranc.es'
+            );
+        }
+    }
+
+    addEventListener('message', event => {
+        if (event.origin !== 'https://utteranc.es') return;
+
+        
+        utterancesLoaded = true;
+        setUtterancesTheme(document.documentElement.dataset.scheme)
+    });
+
+    window.addEventListener('onColorSchemeChange', (e) => {
+        if (!utterancesLoaded) return;
+        setUtterancesTheme(e.detail)
+    })
+</script>
+
+
+    
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+            2020 - 
+        
+        2026 CLing
+    </section>
+    
+    <section class="powerby">
+        
+            世界是你们 <br/>
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="3.29.0">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+
+    
+<div class="pswp" tabindex="-1" role="dialog" aria-hidden="true">
+
+    
+    <div class="pswp__bg"></div>
+
+    
+    <div class="pswp__scroll-wrap">
+
+        
+        <div class="pswp__container">
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+        </div>
+
+        
+        <div class="pswp__ui pswp__ui--hidden">
+
+            <div class="pswp__top-bar">
+
+                
+
+                <div class="pswp__counter"></div>
+
+                <button class="pswp__button pswp__button--close" title="Close (Esc)"></button>
+
+                <button class="pswp__button pswp__button--share" title="Share"></button>
+
+                <button class="pswp__button pswp__button--fs" title="Toggle fullscreen"></button>
+
+                <button class="pswp__button pswp__button--zoom" title="Zoom in/out"></button>
+
+                
+                
+                <div class="pswp__preloader">
+                    <div class="pswp__preloader__icn">
+                        <div class="pswp__preloader__cut">
+                            <div class="pswp__preloader__donut"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pswp__share-modal pswp__share-modal--hidden pswp__single-tap">
+                <div class="pswp__share-tooltip"></div>
+            </div>
+
+            <button class="pswp__button pswp__button--arrow--left" title="Previous (arrow left)">
+            </button>
+
+            <button class="pswp__button pswp__button--arrow--right" title="Next (arrow right)">
+            </button>
+
+            <div class="pswp__caption">
+                <div class="pswp__caption__center"></div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div><script 
+                src="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe.min.js"integrity="sha256-ePwmChbbvXbsO02lbM3HoHbSHTHFAeChekF1xKJdleo="crossorigin="anonymous"
+                defer
+                >
+            </script><script 
+                src="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe-ui-default.min.js"integrity="sha256-UKkzOn/w1mBxRmLLGrSeyB4e1xbrp4xylgAWb3M42pU="crossorigin="anonymous"
+                defer
+                >
+            </script><link 
+                rel="stylesheet" 
+                href="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/default-skin/default-skin.min.css"crossorigin="anonymous"
+            ><link 
+                rel="stylesheet" 
+                href="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe.min.css"crossorigin="anonymous"
+            >
+
+            </main>
+        </div>
+        <script 
+                src="https://cdn.jsdelivr.net/npm/node-vibrant@3.1.6/dist/vibrant.min.js"integrity="sha256-awcR2jno4kI5X0zL8ex0vi2z&#43;KMkF24hUW8WePSA9HM="crossorigin="anonymous"
+                
+                >
+            </script><script type="text/javascript" src="/ts/main.1e9a3bafd846ced4c345d084b355fb8c7bae75701c338f8a1f8a82c780137826.js" defer></script>
+<script>
+    (function () {
+        const customFont = document.createElement('link');
+        customFont.href = "https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap";
+
+        customFont.type = "text/css";
+        customFont.rel = "stylesheet";
+
+        document.head.appendChild(customFont);
+    }());
+</script>
+<style>
+    #TableOfContents > ul, ol {
+        ul, ol {
+            display: none;
+        }
+        .open {
+            display: block;
+        }
+    }
+</style>
+
+<script>
+    function initTocHide() {
+        
+        let toc = document.querySelector(".widget--toc");
+        if (!toc) {
+            return;
+        }
+        
+        window.addEventListener('scroll', function() {
+            
+            let currentLi = document.querySelector(".active-class");
+            if (!currentLi) {
+                return
+            }
+            
+            let elementsByClassName = document.querySelectorAll(".open");
+            if (elementsByClassName.length > 0) {
+                elementsByClassName.forEach((ul) => {
+                    ul.classList.remove("open")
+                })
+            }
+            
+            if (currentLi.children.length > 1) {
+                currentLi.children[1].classList.add("open")
+            }
+            
+            let ul = currentLi.parentElement;
+            do {
+                ul.classList.add("open");
+                ul = ul.parentElement.parentElement
+            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
+        });
+    }
+    initTocHide()
+</script>
+
+    </body>
+</html>

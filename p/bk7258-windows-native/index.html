@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件，附完整工程源码、构建记录和实板串口日志。">
+<title>BK7258 原生 Windows 开发（一）在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件</title>
+
+<link rel='canonical' href='https://clingyang.github.io/p/bk7258-windows-native/'>
+
+<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="BK7258 原生 Windows 开发（一）在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件">
+<meta property='og:description' content="在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件，附完整工程源码、构建记录和实板串口日志。">
+<meta property='og:url' content='https://clingyang.github.io/p/bk7258-windows-native/'>
+<meta property='og:site_name' content='CLing'>
+<meta property='og:type' content='article'><meta property='article:section' content='Post' /><meta property='article:tag' content='BK7258' /><meta property='article:tag' content='Armino' /><meta property='article:tag' content='Windows' /><meta property='article:published_time' content='2026-12-02T00:01:00&#43;08:00'/><meta property='article:modified_time' content='2026-12-02T01:44:07&#43;08:00'/>
+<meta name="twitter:title" content="BK7258 原生 Windows 开发（一）在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件">
+<meta name="twitter:description" content="在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件，附完整工程源码、构建记录和实板串口日志。">
+    </head>
+    <body class="
+    article-page
+    ">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended"><aside class="sidebar left-sidebar sticky ">
+    <button class="hamburger hamburger--spin" type="button" id="toggle-menu" aria-label="切换菜单">
+        <span class="hamburger-box">
+            <span class="hamburger-inner"></span>
+        </span>
+    </button>
+
+    <header>
+        
+            
+            <figure class="site-avatar">
+                <a href="/">
+                
+                    
+                    
+                    
+                        
+                        <img src="/img/avatar_hu1200063259539398638.png" width="300"
+                            height="290" class="site-logo" loading="lazy" alt="Avatar">
+                    
+                
+                </a>
+                
+                    <span class="emoji">🏀</span>
+                
+            </figure>
+            
+        
+        
+        <div class="site-meta">
+            <h1 class="site-name"><a href="/">CLing</a></h1>
+            <h2 class="site-description">你好 欢迎来到我的博客</h2>
+        </div>
+    </header><ol class="menu" id="main-menu">
+        
+        
+        
+        <li >
+            <a href='/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-home" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <polyline points="5 12 3 12 12 3 21 12 19 12" />
+  <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
+  <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
+</svg>
+
+
+
+                
+                <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/%E5%85%B3%E4%BA%8E/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-user" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="7" r="4" />
+  <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+</svg>
+
+
+
+                
+                <span>关于</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/archives/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-archive" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <rect x="3" y="4" width="18" height="4" rx="2" />
+  <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10" />
+  <line x1="10" y1="12" x2="14" y2="12" />
+</svg>
+
+
+
+                
+                <span>档案</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/%E6%8A%80%E6%9C%AF%E9%93%BE%E6%8E%A5/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
+  <path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" />
+</svg>
+
+
+
+                
+                <span>技术链接</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/search/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-search" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="10" cy="10" r="7" />
+  <line x1="21" y1="21" x2="15" y2="15" />
+</svg>
+
+
+
+                
+                <span>搜索</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/web-flash/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
+  <path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" />
+</svg>
+
+
+
+                
+                <span>网页烧录</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/excel/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>Excel教程</span>
+            </a>
+        </li>
+        
+        <li class="menu-bottom-section">
+            <ol class="menu">
+
+                
+                    <li id="dark-mode-toggle">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-left" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="8" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg>
+
+
+
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-right" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="16" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg>
+
+
+
+                        <span>暗色模式</span>
+                    </li>
+                
+            </ol>
+        </li>
+    </ol>
+</aside>
+
+    <aside class="sidebar right-sidebar sticky">
+        
+            
+                
+    <section class="widget archives">
+        <div class="widget-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+        </div>
+        <h2 class="widget-title section-title">目录</h2>
+        
+        <div class="widget--toc">
+            <nav id="TableOfContents">
+  <ol>
+    <li><a href="#1-固定-sdk把开发工具和应用分开">1. 固定 SDK，把开发工具和应用分开</a></li>
+    <li><a href="#2-安装-armino-bash-和-cmake">2. 安装 Armino Bash 和 CMake</a></li>
+    <li><a href="#3-给内嵌-python-补齐构建依赖">3. 给内嵌 Python 补齐构建依赖</a></li>
+    <li><a href="#4-下载示例从空工程目录开始">4. 下载示例，从空工程目录开始</a>
+      <ol>
+        <li><a href="#buildbat">build.bat</a></li>
+        <li><a href="#buildpy">build.py</a></li>
+      </ol>
+    </li>
+    <li><a href="#5-分清编译失败统计警告和旧资料里的问题">5. 分清编译失败、统计警告和旧资料里的问题</a></li>
+    <li><a href="#6-写入心跳前先保存原板-flash">6. 写入心跳前，先保存原板 Flash</a></li>
+    <li><a href="#源码与相关篇目">源码与相关篇目</a></li>
+    <li><a href="#本次实板验证">本次实板验证</a></li>
+  </ol>
+</nav>
+        </div>
+    </section>
+
+            
+        
+    </aside>
+
+
+            <main class="main full-width">
+    <article class="main-article">
+    <header class="article-header">
+
+    <div class="article-details">
+    
+    <header class="article-category">
+        
+            <a href="/categories/%E5%8D%95%E7%89%87%E6%9C%BA/" >
+                单片机
+            </a>
+        
+    </header>
+    
+
+    <div class="article-title-wrapper">
+        <h2 class="article-title">
+            <a href="/p/bk7258-windows-native/">BK7258 原生 Windows 开发（一）在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件</a>
+        </h2>
+    
+        
+        <h3 class="article-subtitle">
+            在原生 Windows 上搭建环境并编译 AP、CP 双镜像固件，附完整工程源码、构建记录和实板串口日志。
+        </h3>
+        
+    </div>
+
+    
+    
+    
+    
+    <footer class="article-time">
+        
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-calendar-time" width="56" height="56" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M11.795 21h-6.795a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4" />
+  <circle cx="18" cy="18" r="4" />
+  <path d="M15 3v4" />
+  <path d="M7 3v4" />
+  <path d="M3 11h16" />
+  <path d="M18 16.496v1.504l1 1" />
+</svg>
+                <time class="article-time--published">2026-12-02</time>
+            </div>
+        
+
+        
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-clock" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15 15" />
+</svg>
+
+
+
+                <time class="article-time--reading">
+                    阅读时长: 6 分钟
+                </time>
+            </div>
+        
+    </footer>
+    
+
+    
+</div>
+
+</header>
+
+    <section class="article-content">
+    
+    
+    <p>这套工程从一台 Windows 10 22H2（19045）开始搭建。目标是立创·实战派 BK7258，第一件事是在电脑上得到可以复核来源的 <code>all-app.bin</code>。本篇先在电脑上完成构建和镜像校验，再用板上的心跳线程核实两个镜像能够协同启动。后面几篇分别用同一套工具编译串口、RTOS 和网络示例。</p>
+<h2 id="1-固定-sdk把开发工具和应用分开">1. 固定 SDK，把开发工具和应用分开
+</h2><p>SDK 和工具放在 <code>D:\BK</code>，自己的示例放在 <code>E:\Code\BK7258_demo</code>。这两个地方都用纯英文、无空格的路径。一个工程可以有自己的编译缓存，切换示例时不会拿到另一个示例的 AP 对象文件。</p>
+<p>在装有 Git 的 PowerShell 里执行下面几行。<code>release/v3.1.1.10</code> 是发布标签，检出后 Git 提示 detached HEAD 是正常现象。<code>core.autocrlf=false</code> 只作用于这次克隆，SDK 的 shell 脚本会保留 LF。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span><span class="lnt">3
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nb">New-Item</span> <span class="n">-ItemType</span> <span class="n">Directory</span> <span class="n">-Force</span> <span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">tools</span><span class="p">,</span><span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">downloads</span> <span class="p">|</span> <span class="nb">Out-Null</span>
+</span></span><span class="line"><span class="cl"><span class="n">git</span> <span class="n">clone</span> <span class="n">-c</span> <span class="n">core</span><span class="p">.</span><span class="n">autocrlf</span><span class="p">=</span><span class="n">false</span> <span class="n">-c</span> <span class="n">core</span><span class="p">.</span><span class="n">longpaths</span><span class="p">=</span><span class="n">true</span> <span class="p">-</span><span class="n">-depth</span> <span class="mf">1</span> <span class="p">-</span><span class="n">-branch</span> <span class="n">release</span><span class="p">/</span><span class="n">v3</span><span class="p">.</span><span class="py">1</span><span class="p">.</span><span class="py">1</span><span class="p">.</span><span class="py">10</span> <span class="n">https</span><span class="err">:</span><span class="p">//</span><span class="n">gitee</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">bekencorp</span><span class="p">/</span><span class="n">bk_avdk_smp</span><span class="p">.</span><span class="py">git</span> <span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">bk_avdk_smp_sdk</span>
+</span></span><span class="line"><span class="cl"><span class="n">git</span> <span class="n">-C</span> <span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">bk_avdk_smp_sdk</span> <span class="nb">rev-parse</span> <span class="n">HEAD</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>这次编译对应 <code>398cab28b938e69ba2071a597daf00845dd080b6</code>。该版本为 CPU0 生成 CP 镜像，为 CPU1 和 CPU2 的 SMP 应用生成 AP 镜像。后面示例沿用 <code>projects/app</code> 的 BK7258 分区、内存和 GPIO 配置。<a class="link" href="https://gitee.com/bekencorp/bk_avdk_smp"  target="_blank" rel="noopener"
+    >博通 SDK</a> · <a class="link" href="https://docs.bekencorp.com/arminodoc/bk_avdk_smp/smp_doc/bk7258/zh_CN/v3.1.1/get-started/env-manual.html"  target="_blank" rel="noopener"
+    >博通 Windows 本地部署说明</a></p>
+<h2 id="2-安装-armino-bash-和-cmake">2. 安装 Armino Bash 和 CMake
+</h2><p>从博通目录下载 <code>Armino-Bash-Setup_0.3.0.exe</code>，从 Kitware 下载 <code>cmake-3.28.6-windows-x86_64.zip</code>，都放进 <code>D:\BK\downloads</code>。下面是本次下载的 SHA-256。CMake 与 Kitware 公布的清单一致，Armino 数值是本机两条下载路径所得文件的共同指纹。<a class="link" href="https://dl.bekencorp.com/tools/arminosdk/WindowsInstaller/"  target="_blank" rel="noopener"
+    >博通下载目录</a> · <a class="link" href="https://cmake.org/files/v3.28/"  target="_blank" rel="noopener"
+    >Kitware 下载和校验清单</a></p>
+<div class="table-wrapper"><table>
+  <thead>
+      <tr>
+          <th>文件</th>
+          <th>SHA-256</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Armino Bash 0.3.0</td>
+          <td><code>14c21eb1981991b87da2d56ff7552a61eb046cbebc65044e6eec2b2ed08cceac</code></td>
+      </tr>
+      <tr>
+          <td>CMake 3.28.6 Windows x64</td>
+          <td><code>a8f2e684ead94a64fd3517a38857a5b3f7f8d68d15c49ca1143d18797eaf9cac</code></td>
+      </tr>
+  </tbody>
+</table></div>
+<p>本机以便携方式安装。外层是 RAR 自解包，里面还有一层 <code>Armino-Bash.exe</code>；后者用 7-Zip 解到 <code>D:\BK\tools</code>。下面用桌面版 7-Zip 的命令行，或可将它换成 7-Zip 官方的 <code>7zr.exe</code>。这一层完成后，确认出现 <code>D:\BK\tools\Armino-Bash\Tools</code>。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span><span class="lnt">3
+</span><span class="lnt">4
+</span><span class="lnt">5
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nb">Get-FileHash</span> <span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">downloads</span><span class="p">\</span><span class="nb">Armino-Bash</span><span class="n">-Setup_0</span><span class="p">.</span><span class="py">3</span><span class="p">.</span><span class="py">0</span><span class="p">.</span><span class="py">exe</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Get-FileHash</span> <span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">downloads</span><span class="p">\</span><span class="n">cmake</span><span class="p">-</span><span class="mf">3.28</span><span class="p">.</span><span class="mf">6</span><span class="n">-windows-x86_64</span><span class="p">.</span><span class="py">zip</span>
+</span></span><span class="line"><span class="cl"><span class="p">&amp;</span> <span class="s1">&#39;C:\Program Files\WinRAR\UnRAR.exe&#39;</span> <span class="n">x</span> <span class="n">-o</span><span class="p">-</span> <span class="n">-idq</span> <span class="n">-p</span><span class="p">-</span> <span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">downloads</span><span class="p">\</span><span class="nb">Armino-Bash</span><span class="n">-Setup_0</span><span class="p">.</span><span class="py">3</span><span class="p">.</span><span class="py">0</span><span class="p">.</span><span class="py">exe</span> <span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">downloads</span><span class="p">\</span>
+</span></span><span class="line"><span class="cl"><span class="p">&amp;</span> <span class="s1">&#39;C:\Program Files\7-Zip\7z.exe&#39;</span> <span class="n">x</span> <span class="n">-y</span> <span class="n">-oD:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">tools</span> <span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">downloads</span><span class="p">\</span><span class="nb">Armino-Bash</span><span class="p">.</span><span class="py">exe</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Expand-Archive</span> <span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">downloads</span><span class="p">\</span><span class="n">cmake</span><span class="p">-</span><span class="mf">3.28</span><span class="p">.</span><span class="mf">6</span><span class="n">-windows-x86_64</span><span class="p">.</span><span class="py">zip</span> <span class="n">-DestinationPath</span> <span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">tools</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p><strong>下载时实际遇到的 401。</strong> 直接对下载站的 <code>/d/tools/…/Armino-Bash-Setup_0.3.0.exe</code> 发 HEAD 请求，服务器返回 <code>HTTP 401</code>。我们回到官方目录，由文件详情获取当次下载链接。命令行使用的是同一站点的文件信息接口。临时下载地址有时效，适合现场获取。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span><span class="lnt">3
+</span><span class="lnt">4
+</span><span class="lnt">5
+</span><span class="lnt">6
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nv">$file</span> <span class="p">=</span> <span class="s1">&#39;/tools/arminosdk/WindowsInstaller/Armino-Bash-Setup_0.3.0.exe&#39;</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$meta</span> <span class="p">=</span> <span class="nb">Invoke-RestMethod</span> <span class="n">-Method</span> <span class="n">POST</span> <span class="n">-Uri</span> <span class="s1">&#39;https://dl.bekencorp.com/api/fs/get&#39;</span> <span class="n">-ContentType</span> <span class="s1">&#39;application/json&#39;</span> <span class="n">-Body</span> <span class="p">(</span><span class="vm">@</span><span class="p">{</span><span class="n">path</span><span class="p">=</span><span class="nv">$file</span><span class="p">}</span> <span class="p">|</span> <span class="nb">ConvertTo-Json</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(</span><span class="nv">$meta</span><span class="p">.</span><span class="py">code</span> <span class="o">-ne</span> <span class="mf">200</span> <span class="o">-or</span> <span class="o">-not</span> <span class="nv">$meta</span><span class="p">.</span><span class="py">data</span><span class="p">.</span><span class="n">raw_url</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s1">&#39;未取得下载链接，请打开博通下载目录&#39;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="n">curl</span><span class="p">.</span><span class="py">exe</span> <span class="n">-fL</span> <span class="p">-</span><span class="n">-retry</span> <span class="mf">2</span> <span class="n">-o</span> <span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">downloads</span><span class="p">\</span><span class="nb">Armino-Bash</span><span class="n">-Setup_0</span><span class="p">.</span><span class="py">3</span><span class="p">.</span><span class="py">0</span><span class="p">.</span><span class="py">exe</span> <span class="nv">$meta</span><span class="p">.</span><span class="py">data</span><span class="p">.</span><span class="py">raw_url</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s1">&#39;安装包下载失败&#39;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">(</span><span class="nb">Get-Item</span> <span class="n">D:</span><span class="p">\</span><span class="n">BK</span><span class="p">\</span><span class="n">downloads</span><span class="p">\</span><span class="nb">Armino-Bash</span><span class="n">-Setup_0</span><span class="p">.</span><span class="py">3</span><span class="p">.</span><span class="py">0</span><span class="p">.</span><span class="n">exe</span><span class="p">).</span><span class="py">Length</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>本次完整安装包为 <strong>307,728,871 字节</strong>。拿到文件后再做上面的 SHA-256 检查，避免把下载站的 HTML 页面当成安装程序。</p>
+<h2 id="3-给内嵌-python-补齐构建依赖">3. 给内嵌 Python 补齐构建依赖
+</h2><p>SDK 有脚本调用 <code>python</code>，也有脚本调用 <code>python3</code>。用工具包里的同一个解释器提供两个名字。嵌入版 Python 的 <code>._pth</code> 会限制模块搜索路径，将其备份后，SDK 在构建时设置的 <code>PYTHONPATH</code> 才能包含自己的工具模块。PowerShell 中运行以下代码，变量仅对当前会话有效。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt"> 1
+</span><span class="lnt"> 2
+</span><span class="lnt"> 3
+</span><span class="lnt"> 4
+</span><span class="lnt"> 5
+</span><span class="lnt"> 6
+</span><span class="lnt"> 7
+</span><span class="lnt"> 8
+</span><span class="lnt"> 9
+</span><span class="lnt">10
+</span><span class="lnt">11
+</span><span class="lnt">12
+</span><span class="lnt">13
+</span><span class="lnt">14
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nv">$tools</span> <span class="p">=</span> <span class="s1">&#39;D:\BK\tools\Armino-Bash\Tools&#39;</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$py</span> <span class="p">=</span> <span class="nb">Join-Path</span> <span class="nv">$tools</span> <span class="s1">&#39;python-3.12.10-embed-amd64&#39;</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$env:PYTHONHOME</span> <span class="p">=</span> <span class="nv">$py</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$env:PYTHONPATH</span> <span class="p">=</span> <span class="s1">&#39;&#39;</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$env:PYTHONNOUSERSITE</span> <span class="p">=</span> <span class="s1">&#39;1&#39;</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(!(</span><span class="nb">Test-Path</span> <span class="s2">&#34;</span><span class="nv">$py</span><span class="s2">\python3.exe&#34;</span><span class="p">))</span> <span class="p">{</span> <span class="nb">Copy-Item</span> <span class="s2">&#34;</span><span class="nv">$py</span><span class="s2">\python.exe&#34;</span> <span class="s2">&#34;</span><span class="nv">$py</span><span class="s2">\python3.exe&#34;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(</span><span class="nb">Test-Path</span> <span class="s2">&#34;</span><span class="nv">$py</span><span class="s2">\python312._pth&#34;</span><span class="p">)</span> <span class="p">{</span> <span class="nb">Rename-Item</span> <span class="s2">&#34;</span><span class="nv">$py</span><span class="s2">\python312._pth&#34;</span> <span class="s1">&#39;python312._pth.original&#39;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">&amp;</span> <span class="s2">&#34;</span><span class="nv">$py</span><span class="s2">\python.exe&#34;</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">install</span> <span class="p">-</span><span class="n">-no-index</span> <span class="p">-</span><span class="n">-find-links</span> <span class="s2">&#34;</span><span class="nv">$tools</span><span class="s2">\armino-py-wheels&#34;</span> <span class="n">click</span> <span class="nb">click-option</span><span class="n">-group</span> <span class="n">cryptography</span> <span class="n">jinja2</span> <span class="n">pyyaml</span> <span class="n">cbor2</span> <span class="n">intelhex</span> <span class="n">pycryptodome</span> <span class="n">setuptools</span> <span class="n">future</span> <span class="n">numpy</span> <span class="n">pillow</span> <span class="nb">windows-curses</span>
+</span></span><span class="line"><span class="cl"><span class="p">&amp;</span> <span class="s2">&#34;</span><span class="nv">$py</span><span class="s2">\python.exe&#34;</span> <span class="n">-m</span> <span class="n">pip</span> <span class="n">check</span>
+</span></span><span class="line"><span class="cl"><span class="p">&amp;</span> <span class="s2">&#34;</span><span class="nv">$py</span><span class="s2">\python3.exe&#34;</span> <span class="p">-</span><span class="n">-version</span>
+</span></span><span class="line"><span class="cl"><span class="p">&amp;</span> <span class="s2">&#34;</span><span class="nv">$tools</span><span class="s2">\gcc-arm-none-eabi-10.3-2021.10\bin\arm-none-eabi-gcc.exe&#34;</span> <span class="p">-</span><span class="n">-version</span>
+</span></span><span class="line"><span class="cl"><span class="p">&amp;</span> <span class="s2">&#34;</span><span class="nv">$tools</span><span class="s2">\make\4.4.1\make.exe&#34;</span> <span class="p">-</span><span class="n">-version</span>
+</span></span><span class="line"><span class="cl"><span class="p">&amp;</span> <span class="s2">&#34;</span><span class="nv">$tools</span><span class="s2">\ninja\1.13.2\ninja.exe&#34;</span> <span class="p">-</span><span class="n">-version</span>
+</span></span><span class="line"><span class="cl"><span class="p">&amp;</span> <span class="s1">&#39;D:\BK\tools\cmake-3.28.6-windows-x86_64\bin\cmake.exe&#39;</span> <span class="p">-</span><span class="n">-version</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>本机查到 Python 3.12.10、ARM GCC 10.3.1、Make 4.4.1、Ninja 1.13.2 和 CMake 3.28.6。<code>pip check</code> 通过。工具包里还有另一版 GCC；下面入口把 SDK 目标指定的 10.3.1 路径放在前面。</p>
+<h2 id="4-下载示例从空工程目录开始">4. 下载示例，从空工程目录开始
+</h2><p>把本系列的源码包解压到 <code>E:\Code\BK7258_demo</code>，让 <code>build.bat</code> 直接位于这一层。归档里有本文的构建脚本、各篇的 C 源码、CMake 文件和工程配置。运行归档内的 <code>restore-sdk-files.ps1</code>，从第 1 步的 SDK 补齐其配套的二进制资源。随后用心跳工程检验环境。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span><span class="lnt">3
+</span><span class="lnt">4
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nb">cd </span><span class="n">E:</span><span class="p">\</span><span class="n">Code</span><span class="p">\</span><span class="n">BK7258_demo</span>
+</span></span><span class="line"><span class="cl"><span class="n">powershell</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="nb">restore-sdk</span><span class="n">-files</span><span class="p">.</span><span class="py">ps1</span>
+</span></span><span class="line"><span class="cl"><span class="p">.\</span><span class="n">build</span><span class="p">.</span><span class="py">bat</span> <span class="n">hello_heartbeat</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Get-Content</span> <span class="p">.\</span><span class="n">hello_heartbeat</span><span class="p">\</span><span class="n">build</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="py">log</span> <span class="n">-Tail</span> <span class="mf">5</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>每个工程目录里有 <code>ap</code>、<code>cp</code> 和 <code>partitions</code>。工程自己的 <code>CMakeLists.txt</code> 将它注册为一个 Armino 项目。外层 Make 负责生成分区、调用两个目标、再进行打包；Git 工具包里的 <code>sh.exe</code> 执行 SDK 的 shell 脚本；CMake 生成 Ninja 规则后，Ninja 用 Windows 路径直接调用 ARM GCC。以下是源码包里的两个完整入口。</p>
+<h3 id="buildbat">build.bat
+</h3><div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt"> 1
+</span><span class="lnt"> 2
+</span><span class="lnt"> 3
+</span><span class="lnt"> 4
+</span><span class="lnt"> 5
+</span><span class="lnt"> 6
+</span><span class="lnt"> 7
+</span><span class="lnt"> 8
+</span><span class="lnt"> 9
+</span><span class="lnt">10
+</span><span class="lnt">11
+</span><span class="lnt">12
+</span><span class="lnt">13
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-bat" data-lang="bat"><span class="line"><span class="cl"><span class="p">@</span><span class="k">echo</span> off
+</span></span><span class="line"><span class="cl"><span class="k">setlocal</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="k">not</span> <span class="k">defined</span> <span class="nv">BK_ROOT</span> <span class="k">set</span> <span class="s2">&#34;BK_ROOT=D:\BK&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="k">set</span> <span class="s2">&#34;PYTHONHOME=</span><span class="nv">%BK_ROOT%</span><span class="s2">\tools\Armino-Bash\Tools\python-3.12.10-embed-amd64&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="k">set</span> <span class="s2">&#34;PYTHONPATH=&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="k">set</span> <span class="s2">&#34;PYTHONNOUSERSITE=1&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="k">set</span> <span class="s2">&#34;PYTHONUTF8=1&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="k">not</span> <span class="k">exist</span> <span class="s2">&#34;</span><span class="nv">%PYTHONHOME%</span><span class="s2">\python.exe&#34;</span> <span class="p">(</span>
+</span></span><span class="line"><span class="cl">    <span class="k">echo</span> Missing Armino Python: <span class="s2">&#34;</span><span class="nv">%PYTHONHOME%</span><span class="s2">\python.exe&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="k">exit</span> /b 1
+</span></span><span class="line"><span class="cl"><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="s2">&#34;</span><span class="nv">%PYTHONHOME%</span><span class="s2">\python.exe&#34;</span> <span class="s2">&#34;</span><span class="nv">%~dp0</span><span class="s2">build.py&#34;</span> <span class="nv">%*</span>
+</span></span><span class="line"><span class="cl"><span class="k">exit</span> /b <span class="nv">%errorlevel%</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><h3 id="buildpy">build.py
+</h3><div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt"> 1
+</span><span class="lnt"> 2
+</span><span class="lnt"> 3
+</span><span class="lnt"> 4
+</span><span class="lnt"> 5
+</span><span class="lnt"> 6
+</span><span class="lnt"> 7
+</span><span class="lnt"> 8
+</span><span class="lnt"> 9
+</span><span class="lnt">10
+</span><span class="lnt">11
+</span><span class="lnt">12
+</span><span class="lnt">13
+</span><span class="lnt">14
+</span><span class="lnt">15
+</span><span class="lnt">16
+</span><span class="lnt">17
+</span><span class="lnt">18
+</span><span class="lnt">19
+</span><span class="lnt">20
+</span><span class="lnt">21
+</span><span class="lnt">22
+</span><span class="lnt">23
+</span><span class="lnt">24
+</span><span class="lnt">25
+</span><span class="lnt">26
+</span><span class="lnt">27
+</span><span class="lnt">28
+</span><span class="lnt">29
+</span><span class="lnt">30
+</span><span class="lnt">31
+</span><span class="lnt">32
+</span><span class="lnt">33
+</span><span class="lnt">34
+</span><span class="lnt">35
+</span><span class="lnt">36
+</span><span class="lnt">37
+</span><span class="lnt">38
+</span><span class="lnt">39
+</span><span class="lnt">40
+</span><span class="lnt">41
+</span><span class="lnt">42
+</span><span class="lnt">43
+</span><span class="lnt">44
+</span><span class="lnt">45
+</span><span class="lnt">46
+</span><span class="lnt">47
+</span><span class="lnt">48
+</span><span class="lnt">49
+</span><span class="lnt">50
+</span><span class="lnt">51
+</span><span class="lnt">52
+</span><span class="lnt">53
+</span><span class="lnt">54
+</span><span class="lnt">55
+</span><span class="lnt">56
+</span><span class="lnt">57
+</span><span class="lnt">58
+</span><span class="lnt">59
+</span><span class="lnt">60
+</span><span class="lnt">61
+</span><span class="lnt">62
+</span><span class="lnt">63
+</span><span class="lnt">64
+</span><span class="lnt">65
+</span><span class="lnt">66
+</span><span class="lnt">67
+</span><span class="lnt">68
+</span><span class="lnt">69
+</span><span class="lnt">70
+</span><span class="lnt">71
+</span><span class="lnt">72
+</span><span class="lnt">73
+</span><span class="lnt">74
+</span><span class="lnt">75
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="s2">&#34;&#34;&#34;Build the BK7258 demo with the local Windows Armino toolchain.&#34;&#34;&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">argparse</span>
+</span></span><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">os</span>
+</span></span><span class="line"><span class="cl"><span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>
+</span></span><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">subprocess</span>
+</span></span><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">sys</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">def</span> <span class="nf">main</span><span class="p">():</span>
+</span></span><span class="line"><span class="cl">    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="vm">__doc__</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&#34;project&#34;</span><span class="p">,</span> <span class="n">nargs</span><span class="o">=</span><span class="s2">&#34;?&#34;</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">&#34;wifi_test_hotspot&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                        <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&#34;hello_heartbeat&#34;</span><span class="p">,</span> <span class="s2">&#34;rtos_queue&#34;</span><span class="p">,</span> <span class="s2">&#34;wifi_scan&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                                 <span class="s2">&#34;wifi_test_hotspot&#34;</span><span class="p">,</span> <span class="s2">&#34;xiaozhi_client&#34;</span><span class="p">])</span>
+</span></span><span class="line"><span class="cl">    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&#34;BK_ROOT&#34;</span><span class="p">,</span> <span class="sa">r</span><span class="s2">&#34;D:\BK&#34;</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">    <span class="n">sdk</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">&#34;bk_avdk_smp_sdk&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">tools</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">&#34;tools&#34;</span> <span class="o">/</span> <span class="s2">&#34;Armino-Bash&#34;</span> <span class="o">/</span> <span class="s2">&#34;Tools&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">project</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="n">args</span><span class="o">.</span><span class="n">project</span>
+</span></span><span class="line"><span class="cl">    <span class="n">private_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&#34;BK_PRIVATE_CONFIG&#34;</span><span class="p">)</span> <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">project</span> <span class="o">==</span> <span class="s2">&#34;xiaozhi_client&#34;</span> <span class="k">else</span> <span class="kc">None</span>
+</span></span><span class="line"><span class="cl">    <span class="n">build</span> <span class="o">=</span> <span class="n">project</span> <span class="o">/</span> <span class="p">(</span><span class="s2">&#34;build-private&#34;</span> <span class="k">if</span> <span class="n">private_dir</span> <span class="k">else</span> <span class="s2">&#34;build&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">cmake</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">&#34;tools&#34;</span> <span class="o">/</span> <span class="s2">&#34;cmake-3.28.6-windows-x86_64&#34;</span> <span class="o">/</span> <span class="s2">&#34;bin&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">python</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span>
+</span></span><span class="line"><span class="cl">    <span class="n">gcc</span> <span class="o">=</span> <span class="n">tools</span> <span class="o">/</span> <span class="s2">&#34;gcc-arm-none-eabi-10.3-2021.10&#34;</span> <span class="o">/</span> <span class="s2">&#34;bin&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">git</span> <span class="o">=</span> <span class="n">tools</span> <span class="o">/</span> <span class="s2">&#34;Git&#34;</span> <span class="o">/</span> <span class="s2">&#34;2.55.0&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">git_usr</span> <span class="o">=</span> <span class="n">git</span> <span class="o">/</span> <span class="s2">&#34;usr&#34;</span> <span class="o">/</span> <span class="s2">&#34;bin&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">make</span> <span class="o">=</span> <span class="n">tools</span> <span class="o">/</span> <span class="s2">&#34;make&#34;</span> <span class="o">/</span> <span class="s2">&#34;4.4.1&#34;</span> <span class="o">/</span> <span class="s2">&#34;make.exe&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">ninja</span> <span class="o">=</span> <span class="n">tools</span> <span class="o">/</span> <span class="s2">&#34;ninja&#34;</span> <span class="o">/</span> <span class="s2">&#34;1.13.2&#34;</span> <span class="o">/</span> <span class="s2">&#34;ninja.exe&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="n">directories</span> <span class="o">=</span> <span class="p">[</span>
+</span></span><span class="line"><span class="cl">        <span class="n">cmake</span><span class="p">,</span> <span class="n">python</span><span class="p">,</span> <span class="n">make</span><span class="o">.</span><span class="n">parent</span><span class="p">,</span> <span class="n">ninja</span><span class="o">.</span><span class="n">parent</span><span class="p">,</span> <span class="n">gcc</span><span class="p">,</span> <span class="n">git_usr</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="n">git</span> <span class="o">/</span> <span class="s2">&#34;mingw64&#34;</span> <span class="o">/</span> <span class="s2">&#34;bin&#34;</span><span class="p">,</span> <span class="n">git</span> <span class="o">/</span> <span class="s2">&#34;cmd&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="p">]</span>
+</span></span><span class="line"><span class="cl">    <span class="n">env</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">    <span class="n">env</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+</span></span><span class="line"><span class="cl">        <span class="n">PATH</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">pathsep</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="o">*</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">directories</span><span class="p">),</span> <span class="n">env</span><span class="p">[</span><span class="s2">&#34;PATH&#34;</span><span class="p">]]),</span>
+</span></span><span class="line"><span class="cl">        <span class="n">ARMINO_BASH_TOOLS_PATH</span><span class="o">=</span><span class="n">tools</span><span class="o">.</span><span class="n">as_posix</span><span class="p">(),</span>
+</span></span><span class="line"><span class="cl">        <span class="n">PYTHONUTF8</span><span class="o">=</span><span class="s2">&#34;1&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="n">PYTHONIOENCODING</span><span class="o">=</span><span class="s2">&#34;utf-8&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="n">PYTHONUNBUFFERED</span><span class="o">=</span><span class="s2">&#34;1&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="n">PYTHONDONTWRITEBYTECODE</span><span class="o">=</span><span class="s2">&#34;1&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">command</span> <span class="o">=</span> <span class="p">[</span>
+</span></span><span class="line"><span class="cl">        <span class="nb">str</span><span class="p">(</span><span class="n">make</span><span class="p">),</span> <span class="s2">&#34;bk7258&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="sa">f</span><span class="s2">&#34;PROJECT=</span><span class="si">{</span><span class="n">project</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="sa">f</span><span class="s2">&#34;PROJECT_DIR=</span><span class="si">{</span><span class="n">project</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="sa">f</span><span class="s2">&#34;BUILD_DIR=</span><span class="si">{</span><span class="n">build</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="sa">f</span><span class="s2">&#34;SHELL=</span><span class="si">{</span><span class="p">(</span><span class="n">git_usr</span> <span class="o">/</span> <span class="s1">&#39;sh.exe&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="s2">&#34;ARMINO_TOOL_WRAPPER=sh $(ARMINO_TOOLS_PATH)/build_tools/build.sh&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="p">]</span>
+</span></span><span class="line"><span class="cl">    <span class="n">build</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="n">private_dir</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">        <span class="n">selected</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">private_dir</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">())</span>
+</span></span><span class="line"><span class="cl">        <span class="n">marker</span> <span class="o">=</span> <span class="n">build</span> <span class="o">/</span> <span class="s2">&#34;config-path.txt&#34;</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="n">marker</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span> <span class="n">marker</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">&#34;utf-8&#34;</span><span class="p">)</span> <span class="o">!=</span> <span class="n">selected</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">            <span class="n">parser</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&#34;Use an empty build-private directory when changing BK_PRIVATE_CONFIG paths.&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="n">marker</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">selected</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&#34;utf-8&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="k">with</span> <span class="p">(</span><span class="n">build</span> <span class="o">/</span> <span class="s2">&#34;build.log&#34;</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&#34;wb&#34;</span><span class="p">,</span> <span class="n">buffering</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="k">as</span> <span class="n">log</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">        <span class="n">process</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">(</span><span class="n">command</span><span class="p">,</span> <span class="n">cwd</span><span class="o">=</span><span class="n">sdk</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                                   <span class="n">stdout</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span> <span class="n">stderr</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">STDOUT</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">process</span><span class="o">.</span><span class="n">stdout</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">            <span class="n">sys</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">buffer</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">            <span class="n">log</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="n">result</span> <span class="o">=</span> <span class="n">process</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">        <span class="n">firmware</span> <span class="o">=</span> <span class="n">build</span> <span class="o">/</span> <span class="s2">&#34;bk7258&#34;</span> <span class="o">/</span> <span class="n">project</span><span class="o">.</span><span class="n">name</span> <span class="o">/</span> <span class="s2">&#34;package&#34;</span> <span class="o">/</span> <span class="s2">&#34;all-app.bin&#34;</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="n">result</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">firmware</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="n">firmware</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;Packaging did not produce </span><span class="si">{</span><span class="n">firmware</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">            <span class="n">result</span> <span class="o">=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="cl">        <span class="n">trailer</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&#34;EXIT=</span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="se">\n</span><span class="s2">&#34;</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">        <span class="n">log</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">trailer</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="n">sys</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">buffer</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">trailer</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">result</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&#34;__main__&#34;</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p><code>PROJECT_DIR</code> 指向正在修改的示例，<code>BUILD_DIR</code> 指向它自己的 <code>build</code> 目录。脚本核对退出码和打包文件，成功时日志末尾为 <code>EXIT=0</code>。日后换盘或移动工程，请从新位置的空构建目录重新生成 CMake 缓存。可以先把旧 <code>build</code> 重命名留档，其中的日志和镜像仍可追溯。</p>
+<h2 id="5-分清编译失败统计警告和旧资料里的问题">5. 分清编译失败、统计警告和旧资料里的问题
+</h2><p><strong>本次确实编译失败过一次。</strong> 热点例程首次编译 <code>ap_main.c</code> 时，日志最后是 <code>ninja: build stopped: subcommand failed</code>，外层 Make 返回 <code>EXIT=2</code>。往上找到第一个 <code>error:</code>，是日志标签传给 SDK 的 <code>bk_printf_ext</code> 时丢失 <code>const</code> 限定。修改标签的存储类型后重新编译，AP、CP 与完整镜像均生成，具体诊断和前后代码在热点篇。</p>
+<p><strong>本次成功构建也出现了警告。</strong> 打包末尾报告 <code>app_memory.txt not exists</code> 和 <code>skip generating build summary info</code>。它影响可选的内存摘要。判断这一次的结果时，我们同时核对 <code>EXIT=0</code>、分区清单、两个独立的 <code>app.bin</code> 和整包中的三个区段。每篇末尾给出对应镜像的大小和 SHA-256。换目录或重编后，版本时间戳等输入可能变化，读者更适合核对自己这一批产物的内部一致性。</p>
+<p><strong>参考实录中另一次机器迁移的故障。</strong> 旧流程使用 MSYS Makefiles 时，编译器收到类似 <code>D:C:/.../ram_regions.h</code> 的路径。这个报错来自早先的实录。本次从空目录使用 Ninja，实际缓存在每个目标的 <code>CMakeCache.txt</code> 里留下 <code>CMAKE_GENERATOR:INTERNAL=Ninja</code>，可以这样检查。</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span><span class="lnt">3
+</span><span class="lnt">4
+</span><span class="lnt">5
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nv">$out</span> <span class="p">=</span> <span class="s1">&#39;.\hello_heartbeat\build\bk7258\hello_heartbeat&#39;</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Select-String</span> <span class="n">-Path</span> <span class="s2">&#34;</span><span class="nv">$out</span><span class="s2">\bk7258_ap\CMakeCache.txt&#34;</span><span class="p">,</span><span class="s2">&#34;</span><span class="nv">$out</span><span class="s2">\bk7258\CMakeCache.txt&#34;</span> <span class="n">-Pattern</span> <span class="s1">&#39;^CMAKE_GENERATOR:&#39;</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Get-Item</span> <span class="s2">&#34;</span><span class="nv">$out</span><span class="s2">\bk7258_ap\app.bin&#34;</span><span class="p">,</span><span class="s2">&#34;</span><span class="nv">$out</span><span class="s2">\bk7258\app.bin&#34;</span><span class="p">,</span><span class="s2">&#34;</span><span class="nv">$out</span><span class="s2">\package\all-app.bin&#34;</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">Name</span><span class="p">,</span><span class="n">Length</span>
+</span></span><span class="line"><span class="cl"><span class="nb">Get-FileHash</span> <span class="s2">&#34;</span><span class="nv">$out</span><span class="s2">\package\all-app.bin&#34;</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span>
+</span></span><span class="line"><span class="cl"><span class="p">&amp;</span> <span class="s1">&#39;D:\BK\tools\Armino-Bash\Tools\python-3.12.10-embed-amd64\python.exe&#39;</span> <span class="p">.\</span><span class="n">verify_image</span><span class="p">.</span><span class="py">py</span> <span class="n">hello_heartbeat</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>校验脚本按这套工程的普通启动分区重建 bootloader、CP、AP 三段，核对每 32 字节后的 CRC 与整包填充。这样能发现拿错应用镜像、分区偏移不对或文件损坏。文末保留本次心跳镜像的构建日志、上板串口记录和镜像指纹。</p>
+<p><strong>另一次实板复位时的校准日志。</strong> 启动阶段出现了 <code>cal:E(...):load polar tab magic code error 0xffffffff</code>。随后心跳继续递增，队列工程也收到了与生产者序号配对的消息。我们没有改动校准区。单凭这条日志无法确定是校准表内容、OTP 状态还是其他原因；射频功能需结合后续的 Wi-Fi 扫描和热点查询分别判断。</p>
+<h2 id="6-写入心跳前先保存原板-flash">6. 写入心跳前，先保存原板 Flash
+</h2><p>本次使用博通 BKFIL 命令行工具 <code>bk_loader.exe</code>（4.1.8.328）。从<a class="link" href="https://dl.bekencorp.com/tools/bkfil/v4/cli/windows/"  target="_blank" rel="noopener"
+    >博通 Windows CLI 下载目录</a>获取 <code>bk_loader_windows_4.1.8.261123328.zip</code>，解压到 <code>D:\BK\tools</code>，确认 <code>bk_loader\bk_loader.exe</code> 位于该目录下。读整片 Flash 时，用短选项 <code>-c</code> 实际遇到了 <code>Error, the program tried to call itself with '-c' argument.</code>。相同工具改用长选项 <code>read --chip_all</code> 后读取成功。<code>--out_path</code> 要传目录，工具会在里面生成带时间戳的 <code>.bin</code>。下面让两次读取分别落在新目录中，原始备份由板主私下保存。<a class="link" href="https://docs.riselink.ai/arminodoc/bk_avdk_smp/smp_doc/bk7258/en/v3.1.1/developer-guide/config_tools/bk_tool_bkfil.html"  target="_blank" rel="noopener"
+    >博通 BKFIL 工具说明</a></p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt"> 1
+</span><span class="lnt"> 2
+</span><span class="lnt"> 3
+</span><span class="lnt"> 4
+</span><span class="lnt"> 5
+</span><span class="lnt"> 6
+</span><span class="lnt"> 7
+</span><span class="lnt"> 8
+</span><span class="lnt"> 9
+</span><span class="lnt">10
+</span><span class="lnt">11
+</span><span class="lnt">12
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-powershell" data-lang="powershell"><span class="line"><span class="cl"><span class="nv">$tool</span> <span class="p">=</span> <span class="s1">&#39;D:\BK\tools\bk_loader\bk_loader.exe&#39;</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$port</span> <span class="p">=</span> <span class="s1">&#39;COM10&#39;</span>  <span class="c"># 换成设备管理器中这块板的端口</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$backup</span> <span class="p">=</span> <span class="nb">Join-Path</span> <span class="nv">$env:LOCALAPPDATA</span> <span class="p">(</span><span class="s1">&#39;BK7258-backup-&#39;</span> <span class="p">+</span> <span class="p">(</span><span class="nb">Get-Date</span> <span class="n">-Format</span> <span class="nb">yyyyMMdd-HHmmss</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl"><span class="k">foreach</span> <span class="p">(</span><span class="nv">$run</span> <span class="k">in</span> <span class="s1">&#39;first&#39;</span><span class="p">,</span><span class="s1">&#39;second&#39;</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nv">$out</span> <span class="p">=</span> <span class="nb">New-Item</span> <span class="n">-ItemType</span> <span class="n">Directory</span> <span class="n">-Path</span> <span class="p">(</span><span class="nb">Join-Path</span> <span class="nv">$backup</span> <span class="nv">$run</span><span class="p">)</span> <span class="n">-Force</span>
+</span></span><span class="line"><span class="cl">    <span class="p">&amp;</span> <span class="nv">$tool</span> <span class="n">read</span> <span class="p">-</span><span class="n">-portnum</span> <span class="nv">$port</span> <span class="p">-</span><span class="n">-baudrate</span> <span class="mf">1000000</span> <span class="p">-</span><span class="n">-reset_type</span> <span class="mf">0</span> <span class="p">-</span><span class="n">-getbus_times</span> <span class="mf">30</span> <span class="p">-</span><span class="n">-chip_all</span> <span class="p">-</span><span class="n">-reboot</span> <span class="p">-</span><span class="n">-out_path</span> <span class="nv">$out</span><span class="p">.</span><span class="py">FullName</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s2">&#34;BKFIL 读整片失败：</span><span class="nv">$run</span><span class="s2">&#34;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$images</span> <span class="p">=</span> <span class="vm">@</span><span class="p">(</span><span class="nb">Get-ChildItem</span> <span class="n">-Path</span> <span class="nv">$backup</span> <span class="o">-File</span> <span class="n">-Recurse</span> <span class="n">-Filter</span> <span class="s1">&#39;*.bin&#39;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(</span><span class="nv">$images</span><span class="p">.</span><span class="py">Count</span> <span class="o">-ne</span> <span class="mf">2</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s1">&#39;未得到两份备份，请检查输出目录&#39;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$images</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">Length</span><span class="p">,</span><span class="n">FullName</span>
+</span></span><span class="line"><span class="cl"><span class="nv">$images</span> <span class="p">|</span> <span class="nb">Get-FileHash</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span>
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>实板的两次读取各得到 <strong>8,388,608 字节</strong>，两份文件的 SHA-256 一致。烧录程序将心跳固件写入后，关闭工具占用的端口，以 115200、8N1 打开 UART0 并复位，观察下面这块板的连续计数。</p>
+<h2 id="源码与相关篇目">源码与相关篇目
+</h2><p><a class="link" href="/downloads/bk7258/bk7258-windows-demos.zip" >下载五个工程的完整源码 ZIP</a>。源码包 SHA-256 为 <code>2bbcb691ee9a178bfa7da3c6ff0721109dbbf990378f2cc62d2b5a473e399086</code>。</p>
+<p>系列其他篇目：<a class="link" href="/p/bk7258-serial-heartbeat/" >用串口心跳确认 CP 和 AP 均已启动</a> · <a class="link" href="/p/bk7258-rtos-queue/" >用 RTOS 队列在两个线程之间传递消息</a> · <a class="link" href="/p/bk7258-wifi-scan/" >扫描周围热点，读取信道与 RSSI</a> · <a class="link" href="/p/bk7258-softap/" >创建开放热点并查询 SoftAP 状态</a>。</p>
+<h2 id="本次实板验证">本次实板验证
+</h2><p>实板复位后，CP 和 AP 都打印了 READY。随后连续记录到 count=1 至 15，每条 elapsed_ms 都是 1000。</p>
+<p>验证时间为 2026-12-02T01:35:10.902+08:00，板卡为 立创·实战派 BK7258，串口为 <code>COM10</code>。本次所用 <code>all-app.bin</code> 共 2,095,008 字节，SHA-256 为 <code>aa3b96774550fdf8052a11ef31550b33044be1fb6f3940a6a81252e6cc2f1f4f</code>。</p>
+<p><a class="link" href="/downloads/bk7258/logs/hello_heartbeat-uart.txt" >下载完整实板串口日志，已脱敏</a> · <a class="link" href="/downloads/bk7258/logs/hello_heartbeat-build.txt" >下载完整编译日志，已脱敏</a> · <a class="link" href="/downloads/bk7258/logs/hello_heartbeat-flash.txt" >下载完整烧录日志</a> · <a class="link" href="/downloads/bk7258/logs/hello_heartbeat-host-events.txt" >下载主机操作时间记录</a></p>
+<p>下面逐行摘自同一份串口记录。</p>
+<pre><code>ap0:hello_he:I(1351):count=1 elapsed_ms=1000
+ap0:hello_he:I(2351):count=2 elapsed_ms=1000
+ap0:hello_he:I(3351):count=3 elapsed_ms=1000
+hello_he:I(116):READY: BK7258 CP startup
+ap1:hello_he:I(351):READY: heartbeat period_ms=1000
+ap0:hello_he:I(1351):count=1 elapsed_ms=1000
+ap0:hello_he:I(2351):count=2 elapsed_ms=1000
+ap0:hello_he:I(3351):count=3 elapsed_ms=1000
+ap0:hello_he:I(4351):count=4 elapsed_ms=1000
+ap0:hello_he:I(5351):count=5 elapsed_ms=1000
+ap0:hello_he:I(6351):count=6 elapsed_ms=1000
+ap0:hello_he:I(7351):count=7 elapsed_ms=1000</code></pre>
+<details><summary>展开本次完整串口日志（已脱敏）</summary>
+<pre><code>ap0:hello_he:I(1351):count=1 elapsed_ms=1000
+ap0:hello_he:I(2351):count=2 elapsed_ms=1000
+ap0:hello_he:I(3351):count=3 elapsed_ms=1000
+reboot
+
+se ef:I(6):ENV start address is 0x007FA000, size is 8192 bytes.
+ef:I(8):EasyFlash V4.1.0 is initialize success.
+I(11):driver_init: psram init ok
+sensor:W(11):uncali sdmadc value:[个体校准值]
+rwnx_cal_set_rfconfig(0x102) phy on; rf off
+cal:W(19):temp in otp is:[个体校准值]
+cal:E(112):load polar tab magic code error 0xffffffff
+xtal_cali:[个体校准值]
+cal:I(113):idx:[个体校准值],r:[个体校准值],xtal:[个体校准值],pwr_gain:[个体校准值]
+wifi:I(114):wifi inited(1) ret(0)
+hello_he:I(116):READY: BK7258 CP startup
+ap1:ef:I(0):ENV start address is 0x007FC000, size is 8192 bytes.
+ap0:ef:I(170):EasyFlash V4.1.0 is initialize success.
+ap1:WDRV:W(258):wdrv_tx_cmd_buffer_init, addr[0]=0x28011d38, pattern_addr=0x28011d34
+ap1:WDRV:W(258):wdrv_tx_cmd_buffer_init, addr[1]=0x28012058, pattern_addr=0x28012054
+ap1:WDRV:W(258):wdrv_tx_cmd_buffer_init, addr[2]=0x28012378, pattern_addr=0x28012374
+
+$wakeup
+bluetoot:W(386):bk_bluetooth_init bluetooth already initialised
+wakeup
+ap1:hello_he:I(351):READY: heartbeat period_ms=1000
+ap0:hello_he:I(1351):count=1 elapsed_ms=1000
+ap0:hello_he:I(2351):count=2 elapsed_ms=1000
+ap0:hello_he:I(3351):count=3 elapsed_ms=1000
+ap0:hello_he:I(4351):count=4 elapsed_ms=1000
+ap0:hello_he:I(5351):count=5 elapsed_ms=1000
+ap0:hello_he:I(6351):count=6 elapsed_ms=1000
+ap0:hello_he:I(7351):count=7 elapsed_ms=1000
+ap0:hello_he:I(8351):count=8 elapsed_ms=1000
+ap0:hello_he:I(9351):count=9 elapsed_ms=1000
+ap0:hello_he:I(10351):count=10 elapsed_ms=1000
+ap0:hello_he:I(11351):count=11 elapsed_ms=1000
+ap0:hello_he:I(12351):count=12 elapsed_ms=1000
+ap0:hello_he:I(13351):count=13 elapsed_ms=1000
+ap0:hello_he:I(14351):count=14 elapsed_ms=1000
+ap0:hello_he:I(15351):count=15 elapsed_ms=1000
+</code></pre>
+</details>
+
+</section>
+
+
+    <footer class="article-footer">
+    
+    <section class="article-tags">
+        
+            <a href="/tags/bk7258/">BK7258</a>
+        
+            <a href="/tags/armino/">Armino</a>
+        
+            <a href="/tags/windows/">Windows</a>
+        
+    </section>
+
+
+    <section class="article-lastmod">
+        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-clock" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15 15" />
+</svg>
+
+
+
+        <span>
+            最后更新于 Dec 02, 2026 01:44 &#43;0800
+        </span>
+    </section></footer>
+
+
+    
+</article>
+
+    
+
+    
+
+<aside class="related-content--wrapper">
+    <h2 class="section-title">相关文章</h2>
+    <div class="related-content">
+        <div class="flex article-list--tile">
+            
+                
+<article class="">
+    <a href="/p/bk7258-softap/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（五）创建开放热点并查询 SoftAP 状态</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-wifi-scan/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（四）扫描周围热点，读取信道与 RSSI</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-rtos-queue/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（三）用 RTOS 队列在两个线程之间传递消息</h2>
+        </div>
+    </a>
+</article>
+
+            
+                
+<article class="">
+    <a href="/p/bk7258-serial-heartbeat/">
+        
+        
+
+        <div class="article-details">
+            <h2 class="article-title">BK7258 原生 Windows 开发（二）用串口心跳确认 CP 和 AP 均已启动</h2>
+        </div>
+    </a>
+</article>
+
+            
+        </div>
+    </div>
+</aside>
+
+     
+    
+        
+    <script src="https://utteranc.es/client.js" 
+        repo="ClingYang/ClingYang.github.io"
+        issue-term="pathname"
+        
+        label="💬comment"
+        
+        crossorigin="anonymous"
+        async
+        >
+</script>
+
+<style>
+    .utterances {
+        max-width: unset;
+    }
+</style>
+
+<script>
+    let utterancesLoaded = false;
+
+    function setUtterancesTheme(theme) {
+        let utterances = document.querySelector('.utterances iframe');
+        if (utterances) {
+            utterances.contentWindow.postMessage(
+                {
+                    type: 'set-theme',
+                    theme: `github-${theme}`
+                },
+                'https://utteranc.es'
+            );
+        }
+    }
+
+    addEventListener('message', event => {
+        if (event.origin !== 'https://utteranc.es') return;
+
+        
+        utterancesLoaded = true;
+        setUtterancesTheme(document.documentElement.dataset.scheme)
+    });
+
+    window.addEventListener('onColorSchemeChange', (e) => {
+        if (!utterancesLoaded) return;
+        setUtterancesTheme(e.detail)
+    })
+</script>
+
+
+    
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+            2020 - 
+        
+        2026 CLing
+    </section>
+    
+    <section class="powerby">
+        
+            世界是你们 <br/>
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="3.29.0">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+
+    
+<div class="pswp" tabindex="-1" role="dialog" aria-hidden="true">
+
+    
+    <div class="pswp__bg"></div>
+
+    
+    <div class="pswp__scroll-wrap">
+
+        
+        <div class="pswp__container">
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+            <div class="pswp__item"></div>
+        </div>
+
+        
+        <div class="pswp__ui pswp__ui--hidden">
+
+            <div class="pswp__top-bar">
+
+                
+
+                <div class="pswp__counter"></div>
+
+                <button class="pswp__button pswp__button--close" title="Close (Esc)"></button>
+
+                <button class="pswp__button pswp__button--share" title="Share"></button>
+
+                <button class="pswp__button pswp__button--fs" title="Toggle fullscreen"></button>
+
+                <button class="pswp__button pswp__button--zoom" title="Zoom in/out"></button>
+
+                
+                
+                <div class="pswp__preloader">
+                    <div class="pswp__preloader__icn">
+                        <div class="pswp__preloader__cut">
+                            <div class="pswp__preloader__donut"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pswp__share-modal pswp__share-modal--hidden pswp__single-tap">
+                <div class="pswp__share-tooltip"></div>
+            </div>
+
+            <button class="pswp__button pswp__button--arrow--left" title="Previous (arrow left)">
+            </button>
+
+            <button class="pswp__button pswp__button--arrow--right" title="Next (arrow right)">
+            </button>
+
+            <div class="pswp__caption">
+                <div class="pswp__caption__center"></div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div><script 
+                src="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe.min.js"integrity="sha256-ePwmChbbvXbsO02lbM3HoHbSHTHFAeChekF1xKJdleo="crossorigin="anonymous"
+                defer
+                >
+            </script><script 
+                src="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe-ui-default.min.js"integrity="sha256-UKkzOn/w1mBxRmLLGrSeyB4e1xbrp4xylgAWb3M42pU="crossorigin="anonymous"
+                defer
+                >
+            </script><link 
+                rel="stylesheet" 
+                href="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/default-skin/default-skin.min.css"crossorigin="anonymous"
+            ><link 
+                rel="stylesheet" 
+                href="https://cdn.jsdelivr.net/npm/photoswipe@4.1.3/dist/photoswipe.min.css"crossorigin="anonymous"
+            >
+
+            </main>
+        </div>
+        <script 
+                src="https://cdn.jsdelivr.net/npm/node-vibrant@3.1.6/dist/vibrant.min.js"integrity="sha256-awcR2jno4kI5X0zL8ex0vi2z&#43;KMkF24hUW8WePSA9HM="crossorigin="anonymous"
+                
+                >
+            </script><script type="text/javascript" src="/ts/main.1e9a3bafd846ced4c345d084b355fb8c7bae75701c338f8a1f8a82c780137826.js" defer></script>
+<script>
+    (function () {
+        const customFont = document.createElement('link');
+        customFont.href = "https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap";
+
+        customFont.type = "text/css";
+        customFont.rel = "stylesheet";
+
+        document.head.appendChild(customFont);
+    }());
+</script>
+<style>
+    #TableOfContents > ul, ol {
+        ul, ol {
+            display: none;
+        }
+        .open {
+            display: block;
+        }
+    }
+</style>
+
+<script>
+    function initTocHide() {
+        
+        let toc = document.querySelector(".widget--toc");
+        if (!toc) {
+            return;
+        }
+        
+        window.addEventListener('scroll', function() {
+            
+            let currentLi = document.querySelector(".active-class");
+            if (!currentLi) {
+                return
+            }
+            
+            let elementsByClassName = document.querySelectorAll(".open");
+            if (elementsByClassName.length > 0) {
+                elementsByClassName.forEach((ul) => {
+                    ul.classList.remove("open")
+                })
+            }
+            
+            if (currentLi.children.length > 1) {
+                currentLi.children[1].classList.add("open")
+            }
+            
+            let ul = currentLi.parentElement;
+            do {
+                ul.classList.add("open");
+                ul = ul.parentElement.parentElement
+            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
+        });
+    }
+    initTocHide()
+</script>
+
+    </body>
+</html>
