@@ -6,7 +6,7 @@
 
 <link rel='canonical' href='https://clingyang.github.io/p/hc32-sd-%E5%8D%A1%E8%AF%BB%E5%86%99-%E6%93%A6%E9%99%A4%E5%86%99%E5%85%A5%E4%B8%8E%E8%AF%BB%E5%9B%9E%E6%A0%A1%E9%AA%8C/'>
 
-<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="HC32 SD 卡读写 — 擦除、写入与读回校验">
+<link rel="stylesheet" href="/scss/style.min.fc0d70d1f860d9c09dd51f510a9c842c020d764d6d0e88f9ba325a67474958cb.css"><meta property='og:title' content="HC32 SD 卡读写 — 擦除、写入与读回校验">
 <meta property='og:description' content="HC32F460 SDIOC 实验：4 线 50MHz 高速模式初始化 SD 卡，擦除 4 个扇区并验证擦除结果，写入递增数据后读回用 memcmp 校验，LED 指示测试结果。">
 <meta property='og:url' content='https://clingyang.github.io/p/hc32-sd-%E5%8D%A1%E8%AF%BB%E5%86%99-%E6%93%A6%E9%99%A4%E5%86%99%E5%85%A5%E4%B8%8E%E8%AF%BB%E5%9B%9E%E6%A0%A1%E9%AA%8C/'>
 <meta property='og:site_name' content='CLing'>
@@ -92,6 +92,27 @@
 
                 
                 <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/catalog/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>文章目录</span>
             </a>
         </li>
         
@@ -365,8 +386,34 @@
 
 </header>
 
-    <section class="article-content">
     
+
+    <details class="mobile-reading-toc">
+        <summary>本文目录</summary>
+        <nav aria-label="本文目录">
+  <ol>
+    <li><a href="#1-功能简介">1. 功能简介</a></li>
+    <li><a href="#2-硬件准备">2. 硬件准备</a></li>
+    <li><a href="#3-完整代码">3. 完整代码</a></li>
+    <li><a href="#4-代码分段讲解">4. 代码分段讲解</a>
+      <ol>
+        <li><a href="#41-缓冲区大小和扇区数必须严格对应">4.1 缓冲区大小和扇区数必须严格对应</a></li>
+        <li><a href="#42-为什么要关掉-jtag-调试脚">4.2 为什么要关掉 JTAG 调试脚</a></li>
+        <li><a href="#43-错误累积的写法">4.3 错误累积的写法</a></li>
+        <li><a href="#44-擦除后的验证很有讲究">4.4 擦除后的验证很有讲究</a></li>
+        <li><a href="#45-用递增数据做测试的妙处">4.5 用递增数据做测试的妙处</a></li>
+        <li><a href="#46-超时参数为什么不一样">4.6 超时参数为什么不一样</a></li>
+        <li><a href="#47-array_sz-和-mem_zero_struct">4.7 <code>ARRAY_SZ</code> 和 <code>MEM_ZERO_STRUCT</code></a></li>
+      </ol>
+    </li>
+    <li><a href="#5-实验现象">5. 实验现象</a></li>
+    <li><a href="#6-常见问题">6. 常见问题</a></li>
+    <li><a href="#7-小结">7. 小结</a></li>
+    <li><a href="#8-拓展应用">8. 拓展应用</a></li>
+  </ol>
+</nav>
+    </details>
+<section class="article-content">
     
     <h1 id="sd-卡读写擦除写入与读回校验">SD 卡读写：擦除、写入与读回校验
 </h1><blockquote>
@@ -1303,52 +1350,18 @@ GUI 的图片、字库、皮肤存在卡里，需要时读出来显示。好处�
         document.head.appendChild(customFont);
     }());
 </script>
-<style>
-    #TableOfContents > ul, ol {
-        ul, ol {
-            display: none;
-        }
-        .open {
-            display: block;
-        }
-    }
-</style>
-
-<script>
-    function initTocHide() {
-        
-        let toc = document.querySelector(".widget--toc");
-        if (!toc) {
-            return;
-        }
-        
-        window.addEventListener('scroll', function() {
-            
-            let currentLi = document.querySelector(".active-class");
-            if (!currentLi) {
-                return
-            }
-            
-            let elementsByClassName = document.querySelectorAll(".open");
-            if (elementsByClassName.length > 0) {
-                elementsByClassName.forEach((ul) => {
-                    ul.classList.remove("open")
-                })
-            }
-            
-            if (currentLi.children.length > 1) {
-                currentLi.children[1].classList.add("open")
-            }
-            
-            let ul = currentLi.parentElement;
-            do {
-                ul.classList.add("open");
-                ul = ul.parentElement.parentElement
-            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
-        });
-    }
-    initTocHide()
-</script>
+<link rel="stylesheet" href="/companion/companion.min.6fb4f94fad21b79a578bf440060b1cbf4514ab8bf76723230ee40cde77a3b289.css">
+<div class="site-companion" id="site-companion" hidden>
+    <button type="button" class="site-companion__figure" aria-label="打开看板娘导览" aria-controls="companion-links" aria-expanded="false" title="打开看板娘导览">
+        <img src="/companion/cling.webp" alt="" width="144" height="160" loading="lazy" decoding="async">
+    </button>
+    <nav class="site-companion__links" id="companion-links" aria-label="看板娘导览" hidden>
+        <a href="/catalog/">文章目录<span aria-hidden="true">↗</span></a>
+        <a href="/search/">搜索文章<span aria-hidden="true">↗</span></a>
+    </nav>
+    <button type="button" class="site-companion__fold" aria-label="收起看板娘" title="收起看板娘"></button>
+</div>
+<script src="/companion/companion.min.3211aa08f24a53a610267f48c893f742f1ca476abe677840325e29e84472e662.js" defer></script>
 
     </body>
 </html>

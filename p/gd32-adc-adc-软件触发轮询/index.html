@@ -6,7 +6,7 @@
 
 <link rel='canonical' href='https://clingyang.github.io/p/gd32-adc-adc-%E8%BD%AF%E4%BB%B6%E8%A7%A6%E5%8F%91%E8%BD%AE%E8%AF%A2/'>
 
-<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="GD32 ADC — ADC 软件触发轮询">
+<link rel="stylesheet" href="/scss/style.min.fc0d70d1f860d9c09dd51f510a9c842c020d764d6d0e88f9ba325a67474958cb.css"><meta property='og:title' content="GD32 ADC — ADC 软件触发轮询">
 <meta property='og:description' content="GD32 GD32F30x_Firmware_Library V3.0.3 ADC ADC 软件触发轮询 示例教学">
 <meta property='og:url' content='https://clingyang.github.io/p/gd32-adc-adc-%E8%BD%AF%E4%BB%B6%E8%A7%A6%E5%8F%91%E8%BD%AE%E8%AF%A2/'>
 <meta property='og:site_name' content='CLing'>
@@ -92,6 +92,27 @@
 
                 
                 <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/catalog/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>文章目录</span>
             </a>
         </li>
         
@@ -390,8 +411,59 @@
 
 </header>
 
-    <section class="article-content">
     
+
+    <details class="mobile-reading-toc">
+        <summary>本文目录</summary>
+        <nav aria-label="本文目录">
+  <ol>
+    <li><a href="#功能简介">功能简介</a></li>
+    <li><a href="#硬件准备">硬件准备</a>
+      <ol>
+        <li><a href="#使用的引脚">使用的引脚</a></li>
+        <li><a href="#电位器接线">电位器接线</a></li>
+      </ol>
+    </li>
+    <li><a href="#完整代码">完整代码</a></li>
+    <li><a href="#代码分段讲解">代码分段讲解</a>
+      <ol>
+        <li><a href="#第-1-段__io-到底是干什么的">第 1 段：<code>__IO</code> 到底是干什么的</a></li>
+        <li><a href="#第-2-段gpio_mode_ain-和其他模式的本质区别">第 2 段：GPIO_MODE_AIN 和其他模式的本质区别</a></li>
+        <li><a href="#第-3-段为什么软件触发要开外部触发">第 3 段：为什么&quot;软件触发&quot;要开&quot;外部触发&quot;</a></li>
+        <li><a href="#第-4-段序列长度为什么设成-1">第 4 段：序列长度为什么设成 1</a></li>
+        <li><a href="#第-5-段一次完整采样的四步">第 5 段：一次完整采样的四步</a></li>
+        <li><a href="#第-6-段主循环里数据是怎么流动的">第 6 段：主循环里数据是怎么流动的</a></li>
+      </ol>
+    </li>
+    <li><a href="#实验现象">实验现象</a>
+      <ol>
+        <li><a href="#用-keil-的-watch-窗口看">用 Keil 的 Watch 窗口看</a></li>
+        <li><a href="#更直观的办法加串口打印">更直观的办法：加串口打印</a></li>
+      </ol>
+    </li>
+    <li><a href="#常见问题">常见问题</a>
+      <ol>
+        <li><a href="#q1程序卡死在-whileadc_flag_getadc0-adc_flag_eoc">Q1：程序卡死在 <code>while(!adc_flag_get(ADC0, ADC_FLAG_EOC));</code></a></li>
+        <li><a href="#q2读数一直是-0-或一直是-4095">Q2：读数一直是 0 或一直是 4095</a></li>
+        <li><a href="#q3读数不停跳动跳几十个数">Q3：读数不停跳动，跳几十个数</a></li>
+        <li><a href="#q4想读芯片内部温度怎么办">Q4：想读芯片内部温度怎么办</a></li>
+        <li><a href="#q54-个通道能不能一次全采完不要一个个来">Q5：4 个通道能不能一次全采完，不要一个个来？</a></li>
+        <li><a href="#q6怎么提高精度到-12-位以上">Q6：怎么提高精度到 12 位以上？</a></li>
+      </ol>
+    </li>
+    <li><a href="#小结">小结</a></li>
+    <li><a href="#拓展应用">拓展应用</a>
+      <ol>
+        <li><a href="#入门级一个电位器就能玩">入门级（一个电位器就能玩）</a></li>
+        <li><a href="#进阶级配合传感器和算法">进阶级（配合传感器和算法）</a></li>
+        <li><a href="#信号处理级">信号处理级</a></li>
+        <li><a href="#工业与安全级">工业与安全级</a></li>
+      </ol>
+    </li>
+  </ol>
+</nav>
+    </details>
+<section class="article-content">
     
     <h1 id="adc--adc-软件触发轮询">ADC — ADC 软件触发轮询
 </h1><blockquote>
@@ -1953,52 +2025,18 @@ ADC 时钟源没配。虽然有默认值，但显式配置是好习惯。</p>
         document.head.appendChild(customFont);
     }());
 </script>
-<style>
-    #TableOfContents > ul, ol {
-        ul, ol {
-            display: none;
-        }
-        .open {
-            display: block;
-        }
-    }
-</style>
-
-<script>
-    function initTocHide() {
-        
-        let toc = document.querySelector(".widget--toc");
-        if (!toc) {
-            return;
-        }
-        
-        window.addEventListener('scroll', function() {
-            
-            let currentLi = document.querySelector(".active-class");
-            if (!currentLi) {
-                return
-            }
-            
-            let elementsByClassName = document.querySelectorAll(".open");
-            if (elementsByClassName.length > 0) {
-                elementsByClassName.forEach((ul) => {
-                    ul.classList.remove("open")
-                })
-            }
-            
-            if (currentLi.children.length > 1) {
-                currentLi.children[1].classList.add("open")
-            }
-            
-            let ul = currentLi.parentElement;
-            do {
-                ul.classList.add("open");
-                ul = ul.parentElement.parentElement
-            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
-        });
-    }
-    initTocHide()
-</script>
+<link rel="stylesheet" href="/companion/companion.min.6fb4f94fad21b79a578bf440060b1cbf4514ab8bf76723230ee40cde77a3b289.css">
+<div class="site-companion" id="site-companion" hidden>
+    <button type="button" class="site-companion__figure" aria-label="打开看板娘导览" aria-controls="companion-links" aria-expanded="false" title="打开看板娘导览">
+        <img src="/companion/cling.webp" alt="" width="144" height="160" loading="lazy" decoding="async">
+    </button>
+    <nav class="site-companion__links" id="companion-links" aria-label="看板娘导览" hidden>
+        <a href="/catalog/">文章目录<span aria-hidden="true">↗</span></a>
+        <a href="/search/">搜索文章<span aria-hidden="true">↗</span></a>
+    </nav>
+    <button type="button" class="site-companion__fold" aria-label="收起看板娘" title="收起看板娘"></button>
+</div>
+<script src="/companion/companion.min.3211aa08f24a53a610267f48c893f742f1ca476abe677840325e29e84472e662.js" defer></script>
 
     </body>
 </html>

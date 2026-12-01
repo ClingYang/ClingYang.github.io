@@ -6,7 +6,7 @@
 
 <link rel='canonical' href='https://clingyang.github.io/p/py32f403-gpio-gpio_toggle-%E7%82%B9%E7%81%AF2hz-%E9%97%AA%E7%83%81/'>
 
-<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="PY32F403 GPIO — GPIO_Toggle 点灯（2Hz 闪烁）">
+<link rel="stylesheet" href="/scss/style.min.fc0d70d1f860d9c09dd51f510a9c842c020d764d6d0e88f9ba325a67474958cb.css"><meta property='og:title' content="PY32F403 GPIO — GPIO_Toggle 点灯（2Hz 闪烁）">
 <meta property='og:description' content="PUYA PY32F403 HAL 库 V1.4.5 GPIO_Toggle 示例逐行讲解：推挽输出、HAL_Delay、时钟树配置">
 <meta property='og:url' content='https://clingyang.github.io/p/py32f403-gpio-gpio_toggle-%E7%82%B9%E7%81%AF2hz-%E9%97%AA%E7%83%81/'>
 <meta property='og:site_name' content='CLing'>
@@ -92,6 +92,27 @@
 
                 
                 <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/catalog/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>文章目录</span>
             </a>
         </li>
         
@@ -364,8 +385,33 @@
 
 </header>
 
-    <section class="article-content">
     
+
+    <details class="mobile-reading-toc">
+        <summary>本文目录</summary>
+        <nav aria-label="本文目录">
+  <ol>
+    <li><a href="#1-功能简介">1. 功能简介</a></li>
+    <li><a href="#2-硬件准备">2. 硬件准备</a></li>
+    <li><a href="#3-完整代码带中文注释">3. 完整代码（带中文注释）</a></li>
+    <li><a href="#4-代码分段讲解">4. 代码分段讲解</a>
+      <ol>
+        <li><a href="#41-为什么-hal_init-必须放最前面">4.1 为什么 <code>HAL_Init()</code> 必须放最前面</a></li>
+        <li><a href="#42-gpio_inittypedef-gpio_initstruct--0-为什么要清零">4.2 <code>GPIO_InitTypeDef GPIO_InitStruct = {0};</code> 为什么要清零</a></li>
+        <li><a href="#43-推挽输出-vs-开漏输出">4.3 推挽输出 vs 开漏输出</a></li>
+        <li><a href="#44-led-是灌电流还是拉电流">4.4 LED 是&quot;灌电流&quot;还是&quot;拉电流&quot;</a></li>
+        <li><a href="#45-时钟树8mhz-是怎么来的">4.5 时钟树：8MHz 是怎么来的</a></li>
+        <li><a href="#46-hal_gpio_togglepin-底层做了什么">4.6 <code>HAL_GPIO_TogglePin()</code> 底层做了什么</a></li>
+      </ol>
+    </li>
+    <li><a href="#5-实验现象">5. 实验现象</a></li>
+    <li><a href="#6-常见问题">6. 常见问题</a></li>
+    <li><a href="#7-小结">7. 小结</a></li>
+    <li><a href="#8-拓展应用">8. 拓展应用</a></li>
+  </ol>
+</nav>
+    </details>
+<section class="article-content">
     
     <h1 id="gpio_toggle--点亮第一颗-led">GPIO_Toggle — 点亮第一颗 LED
 </h1><blockquote>
@@ -978,7 +1024,7 @@
             
                 
 <article class="">
-    <a href="/p/puya-gpio-gpio-%E7%BF%BB%E8%BD%AC%E8%BE%93%E5%87%BA/">
+    <a href="/p/puya-py32f002b-gpio-toggle/">
         
         
 
@@ -1030,7 +1076,7 @@
             
                 
 <article class="">
-    <a href="/p/puya-gpio-gpio_fastio/">
+    <a href="/p/puya-py32f002b-gpio-fast-io/">
         
         
 
@@ -1212,52 +1258,18 @@
         document.head.appendChild(customFont);
     }());
 </script>
-<style>
-    #TableOfContents > ul, ol {
-        ul, ol {
-            display: none;
-        }
-        .open {
-            display: block;
-        }
-    }
-</style>
-
-<script>
-    function initTocHide() {
-        
-        let toc = document.querySelector(".widget--toc");
-        if (!toc) {
-            return;
-        }
-        
-        window.addEventListener('scroll', function() {
-            
-            let currentLi = document.querySelector(".active-class");
-            if (!currentLi) {
-                return
-            }
-            
-            let elementsByClassName = document.querySelectorAll(".open");
-            if (elementsByClassName.length > 0) {
-                elementsByClassName.forEach((ul) => {
-                    ul.classList.remove("open")
-                })
-            }
-            
-            if (currentLi.children.length > 1) {
-                currentLi.children[1].classList.add("open")
-            }
-            
-            let ul = currentLi.parentElement;
-            do {
-                ul.classList.add("open");
-                ul = ul.parentElement.parentElement
-            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
-        });
-    }
-    initTocHide()
-</script>
+<link rel="stylesheet" href="/companion/companion.min.6fb4f94fad21b79a578bf440060b1cbf4514ab8bf76723230ee40cde77a3b289.css">
+<div class="site-companion" id="site-companion" hidden>
+    <button type="button" class="site-companion__figure" aria-label="打开看板娘导览" aria-controls="companion-links" aria-expanded="false" title="打开看板娘导览">
+        <img src="/companion/cling.webp" alt="" width="144" height="160" loading="lazy" decoding="async">
+    </button>
+    <nav class="site-companion__links" id="companion-links" aria-label="看板娘导览" hidden>
+        <a href="/catalog/">文章目录<span aria-hidden="true">↗</span></a>
+        <a href="/search/">搜索文章<span aria-hidden="true">↗</span></a>
+    </nav>
+    <button type="button" class="site-companion__fold" aria-label="收起看板娘" title="收起看板娘"></button>
+</div>
+<script src="/companion/companion.min.3211aa08f24a53a610267f48c893f742f1ca476abe677840325e29e84472e662.js" defer></script>
 
     </body>
 </html>

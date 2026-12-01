@@ -6,7 +6,7 @@
 
 <link rel='canonical' href='https://clingyang.github.io/p/esp32-s3-wifi-%E8%BF%9E%E6%8E%A5%E8%B8%A9%E5%9D%91reason15-%E4%B8%8D%E6%98%AF%E5%AF%86%E7%A0%81%E9%94%99%E4%BA%86/'>
 
-<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="ESP32-S3 WiFi 连接踩坑：reason=15 不是密码错了">
+<link rel="stylesheet" href="/scss/style.min.fc0d70d1f860d9c09dd51f510a9c842c020d764d6d0e88f9ba325a67474958cb.css"><meta property='og:title' content="ESP32-S3 WiFi 连接踩坑：reason=15 不是密码错了">
 <meta property='og:description' content="ESP32-S3 连 WiFi 提示 reason=15 4WAY_HANDSHAKE_TIMEOUT，密码明明是对的却连不上？本文记录从密码悬垂指针到架构重写的完整排查过程">
 <meta property='og:url' content='https://clingyang.github.io/p/esp32-s3-wifi-%E8%BF%9E%E6%8E%A5%E8%B8%A9%E5%9D%91reason15-%E4%B8%8D%E6%98%AF%E5%AF%86%E7%A0%81%E9%94%99%E4%BA%86/'>
 <meta property='og:site_name' content='CLing'>
@@ -92,6 +92,27 @@
 
                 
                 <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/catalog/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>文章目录</span>
             </a>
         </li>
         
@@ -371,8 +392,40 @@
 
 </header>
 
-    <section class="article-content">
     
+
+    <details class="mobile-reading-toc">
+        <summary>本文目录</summary>
+        <nav aria-label="本文目录">
+  <ol>
+    <li><a href="#问题现象">问题现象</a></li>
+    <li><a href="#排查阶段一密码到底输对了没有">排查阶段一：密码到底输对了没有？</a></li>
+    <li><a href="#排查阶段二wifi-配置缺字段">排查阶段二：WiFi 配置缺字段？</a></li>
+    <li><a href="#排查阶段三多余的-esp_wifi_disconnect">排查阶段三：多余的 <code>esp_wifi_disconnect()</code></a></li>
+    <li><a href="#排查阶段四密码变成了状态标签文本根因之一">排查阶段四：密码变成了状态标签文本！（根因之一）</a>
+      <ol>
+        <li><a href="#根因分析">根因分析</a></li>
+        <li><a href="#修复">修复</a></li>
+      </ol>
+    </li>
+    <li><a href="#排查阶段五ui-回调里直接调-wifi-api根因之二">排查阶段五：UI 回调里直接调 WiFi API（根因之二）</a>
+      <ol>
+        <li><a href="#为什么-ui-回调里不能直接连-wifi">为什么 UI 回调里不能直接连 WiFi？</a></li>
+        <li><a href="#修复--重写为后台任务模式">修复 —— 重写为后台任务模式</a></li>
+      </ol>
+    </li>
+    <li><a href="#所有修复点汇总">所有修复点汇总</a></li>
+    <li><a href="#关键教训">关键教训</a>
+      <ol>
+        <li><a href="#1-lvgl-对象删除后指针立即失效">1. LVGL 对象删除后指针立即失效</a></li>
+        <li><a href="#2-ui-线程只做-ui-的事">2. UI 线程只做 UI 的事</a></li>
+        <li><a href="#3-看参考例程要看架构">3. 看参考例程要看架构</a></li>
+      </ol>
+    </li>
+  </ol>
+</nav>
+    </details>
+<section class="article-content">
     
     <h2 id="问题现象">问题现象
 </h2><p>点击 WiFi 列表里的网络、输入密码，串口输出：</p>
@@ -1153,52 +1206,18 @@
         document.head.appendChild(customFont);
     }());
 </script>
-<style>
-    #TableOfContents > ul, ol {
-        ul, ol {
-            display: none;
-        }
-        .open {
-            display: block;
-        }
-    }
-</style>
-
-<script>
-    function initTocHide() {
-        
-        let toc = document.querySelector(".widget--toc");
-        if (!toc) {
-            return;
-        }
-        
-        window.addEventListener('scroll', function() {
-            
-            let currentLi = document.querySelector(".active-class");
-            if (!currentLi) {
-                return
-            }
-            
-            let elementsByClassName = document.querySelectorAll(".open");
-            if (elementsByClassName.length > 0) {
-                elementsByClassName.forEach((ul) => {
-                    ul.classList.remove("open")
-                })
-            }
-            
-            if (currentLi.children.length > 1) {
-                currentLi.children[1].classList.add("open")
-            }
-            
-            let ul = currentLi.parentElement;
-            do {
-                ul.classList.add("open");
-                ul = ul.parentElement.parentElement
-            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
-        });
-    }
-    initTocHide()
-</script>
+<link rel="stylesheet" href="/companion/companion.min.6fb4f94fad21b79a578bf440060b1cbf4514ab8bf76723230ee40cde77a3b289.css">
+<div class="site-companion" id="site-companion" hidden>
+    <button type="button" class="site-companion__figure" aria-label="打开看板娘导览" aria-controls="companion-links" aria-expanded="false" title="打开看板娘导览">
+        <img src="/companion/cling.webp" alt="" width="144" height="160" loading="lazy" decoding="async">
+    </button>
+    <nav class="site-companion__links" id="companion-links" aria-label="看板娘导览" hidden>
+        <a href="/catalog/">文章目录<span aria-hidden="true">↗</span></a>
+        <a href="/search/">搜索文章<span aria-hidden="true">↗</span></a>
+    </nav>
+    <button type="button" class="site-companion__fold" aria-label="收起看板娘" title="收起看板娘"></button>
+</div>
+<script src="/companion/companion.min.3211aa08f24a53a610267f48c893f742f1ca476abe677840325e29e84472e662.js" defer></script>
 
     </body>
 </html>

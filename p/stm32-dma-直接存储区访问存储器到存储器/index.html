@@ -6,7 +6,7 @@
 
 <link rel='canonical' href='https://clingyang.github.io/p/stm32-dma-%E7%9B%B4%E6%8E%A5%E5%AD%98%E5%82%A8%E5%8C%BA%E8%AE%BF%E9%97%AE%E5%AD%98%E5%82%A8%E5%99%A8%E5%88%B0%E5%AD%98%E5%82%A8%E5%99%A8/'>
 
-<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="STM32 DMA — 直接存储区访问（存储器到存储器）">
+<link rel="stylesheet" href="/scss/style.min.fc0d70d1f860d9c09dd51f510a9c842c020d764d6d0e88f9ba325a67474958cb.css"><meta property='og:title' content="STM32 DMA — 直接存储区访问（存储器到存储器）">
 <meta property='og:description' content="野火 EBF STM32F103 Mini HAL 库：用 DMA1 把一段常量数组自动搬运到内存数组，演示\"不占用 CPU\"的数据传输本质。">
 <meta property='og:url' content='https://clingyang.github.io/p/stm32-dma-%E7%9B%B4%E6%8E%A5%E5%AD%98%E5%82%A8%E5%8C%BA%E8%AE%BF%E9%97%AE%E5%AD%98%E5%82%A8%E5%99%A8%E5%88%B0%E5%AD%98%E5%82%A8%E5%99%A8/'>
 <meta property='og:site_name' content='CLing'>
@@ -92,6 +92,27 @@
 
                 
                 <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/catalog/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>文章目录</span>
             </a>
         </li>
         
@@ -367,8 +388,36 @@
 
 </header>
 
-    <section class="article-content">
     
+
+    <details class="mobile-reading-toc">
+        <summary>本文目录</summary>
+        <nav aria-label="本文目录">
+  <ol>
+    <li><a href="#一功能简介">一、功能简介</a></li>
+    <li><a href="#二硬件准备">二、硬件准备</a></li>
+    <li><a href="#三完整代码带中文注释">三、完整代码（带中文注释）</a>
+      <ol>
+        <li><a href="#1-maincm2m-搬运--校验">1. main.c（M2M 搬运 + 校验）</a></li>
+      </ol>
+    </li>
+    <li><a href="#四代码分段讲解">四、代码分段讲解</a>
+      <ol>
+        <li><a href="#1-dma-到底省了什么">1. DMA 到底省了什么？</a></li>
+        <li><a href="#2-四个关键配置">2. 四个关键配置</a></li>
+        <li><a href="#3-通道与触发源">3. 通道与触发源</a></li>
+        <li><a href="#4-传输完成怎么知道">4. 传输完成怎么知道？</a></li>
+        <li><a href="#5-补充存储器到外设如-usart-发大报">5. 补充：存储器到外设（如 USART 发大报）</a></li>
+      </ol>
+    </li>
+    <li><a href="#五实验现象">五、实验现象</a></li>
+    <li><a href="#六常见问题">六、常见问题</a></li>
+    <li><a href="#七小结">七、小结</a></li>
+    <li><a href="#八拓展应用">八、拓展应用</a></li>
+  </ol>
+</nav>
+    </details>
+<section class="article-content">
     
     <h1 id="stm32-dma--直接存储区访问存储器到存储器">STM32 DMA — 直接存储区访问（存储器到存储器）
 </h1><blockquote>
@@ -989,52 +1038,18 @@
         document.head.appendChild(customFont);
     }());
 </script>
-<style>
-    #TableOfContents > ul, ol {
-        ul, ol {
-            display: none;
-        }
-        .open {
-            display: block;
-        }
-    }
-</style>
-
-<script>
-    function initTocHide() {
-        
-        let toc = document.querySelector(".widget--toc");
-        if (!toc) {
-            return;
-        }
-        
-        window.addEventListener('scroll', function() {
-            
-            let currentLi = document.querySelector(".active-class");
-            if (!currentLi) {
-                return
-            }
-            
-            let elementsByClassName = document.querySelectorAll(".open");
-            if (elementsByClassName.length > 0) {
-                elementsByClassName.forEach((ul) => {
-                    ul.classList.remove("open")
-                })
-            }
-            
-            if (currentLi.children.length > 1) {
-                currentLi.children[1].classList.add("open")
-            }
-            
-            let ul = currentLi.parentElement;
-            do {
-                ul.classList.add("open");
-                ul = ul.parentElement.parentElement
-            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
-        });
-    }
-    initTocHide()
-</script>
+<link rel="stylesheet" href="/companion/companion.min.6fb4f94fad21b79a578bf440060b1cbf4514ab8bf76723230ee40cde77a3b289.css">
+<div class="site-companion" id="site-companion" hidden>
+    <button type="button" class="site-companion__figure" aria-label="打开看板娘导览" aria-controls="companion-links" aria-expanded="false" title="打开看板娘导览">
+        <img src="/companion/cling.webp" alt="" width="144" height="160" loading="lazy" decoding="async">
+    </button>
+    <nav class="site-companion__links" id="companion-links" aria-label="看板娘导览" hidden>
+        <a href="/catalog/">文章目录<span aria-hidden="true">↗</span></a>
+        <a href="/search/">搜索文章<span aria-hidden="true">↗</span></a>
+    </nav>
+    <button type="button" class="site-companion__fold" aria-label="收起看板娘" title="收起看板娘"></button>
+</div>
+<script src="/companion/companion.min.3211aa08f24a53a610267f48c893f742f1ca476abe677840325e29e84472e662.js" defer></script>
 
     </body>
 </html>

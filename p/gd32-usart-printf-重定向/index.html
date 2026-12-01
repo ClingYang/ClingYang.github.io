@@ -6,7 +6,7 @@
 
 <link rel='canonical' href='https://clingyang.github.io/p/gd32-usart-printf-%E9%87%8D%E5%AE%9A%E5%90%91/'>
 
-<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="GD32 USART — printf 重定向">
+<link rel="stylesheet" href="/scss/style.min.fc0d70d1f860d9c09dd51f510a9c842c020d764d6d0e88f9ba325a67474958cb.css"><meta property='og:title' content="GD32 USART — printf 重定向">
 <meta property='og:description' content="GD32 GD32F30x_Firmware_Library V3.0.3 USART printf 重定向 示例教学">
 <meta property='og:url' content='https://clingyang.github.io/p/gd32-usart-printf-%E9%87%8D%E5%AE%9A%E5%90%91/'>
 <meta property='og:site_name' content='CLing'>
@@ -92,6 +92,27 @@
 
                 
                 <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/catalog/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>文章目录</span>
             </a>
         </li>
         
@@ -394,8 +415,63 @@
 
 </header>
 
-    <section class="article-content">
     
+
+    <details class="mobile-reading-toc">
+        <summary>本文目录</summary>
+        <nav aria-label="本文目录">
+  <ol>
+    <li><a href="#功能简介">功能简介</a></li>
+    <li><a href="#硬件准备">硬件准备</a>
+      <ol>
+        <li><a href="#接线新手最容易错的地方">接线（新手最容易错的地方）</a></li>
+        <li><a href="#串口助手设置">串口助手设置</a></li>
+      </ol>
+    </li>
+    <li><a href="#完整代码">完整代码</a>
+      <ol>
+        <li><a href="#第一部分mainc">第一部分：main.c</a></li>
+        <li><a href="#第二部分真正的魔法-fputc-重写">第二部分：真正的&quot;魔法&quot;—— fputc 重写</a></li>
+      </ol>
+    </li>
+    <li><a href="#代码分段讲解">代码分段讲解</a>
+      <ol>
+        <li><a href="#第-1-段printf-重定向的原理本篇最重要的部分">第 1 段：printf 重定向的原理（本篇最重要的部分）</a></li>
+        <li><a href="#第-2-段为什么-tx-用-af_pprx-用-in_floating">第 2 段：为什么 TX 用 AF_PP，RX 用 IN_FLOATING</a></li>
+        <li><a href="#第-3-段usart_deinit-为什么要先调用">第 3 段：usart_deinit() 为什么要先调用</a></li>
+        <li><a href="#第-4-段发送接收总使能三个开关的关系">第 4 段：发送/接收/总使能，三个开关的关系</a></li>
+        <li><a href="#第-5-段n-和-r-到底该写哪个">第 5 段：<code>\n</code> 和 <code>\r</code> 到底该写哪个</a></li>
+        <li><a href="#第-6-段fputc-里-whiletbe-的位置很讲究">第 6 段：fputc 里 <code>while(TBE)</code> 的位置很讲究</a></li>
+      </ol>
+    </li>
+    <li><a href="#实验现象">实验现象</a>
+      <ol>
+        <li><a href="#想看到持续输出改成这样">想看到持续输出？改成这样</a></li>
+      </ol>
+    </li>
+    <li><a href="#常见问题">常见问题</a>
+      <ol>
+        <li><a href="#q1串口助手一个字都收不到">Q1：串口助手一个字都收不到</a></li>
+        <li><a href="#q2收到的全是乱码锟斤拷ÿÿ-这类">Q2：收到的全是乱码（<code>锟斤拷</code>、<code>ÿÿ</code>、<code>�</code> 这类）</a></li>
+        <li><a href="#q3程序卡死在-printf-那一行">Q3：程序卡死在 printf 那一行</a></li>
+        <li><a href="#q4printff-314-打不出小数">Q4：<code>printf(&quot;%f&quot;, 3.14)</code> 打不出小数</a></li>
+        <li><a href="#q5为什么有的教程写-fputc有的写-_write-或-__io_putchar">Q5：为什么有的教程写 <code>fputc</code>，有的写 <code>_write</code> 或 <code>__io_putchar</code>？</a></li>
+        <li><a href="#q6printf-太慢影响程序实时性怎么办">Q6：printf 太慢，影响程序实时性怎么办</a></li>
+      </ol>
+    </li>
+    <li><a href="#小结">小结</a></li>
+    <li><a href="#拓展应用">拓展应用</a>
+      <ol>
+        <li><a href="#入门级现在就能做">入门级（现在就能做）</a></li>
+        <li><a href="#进阶级配合中断接收">进阶级（配合中断接收）</a></li>
+        <li><a href="#数据分析级">数据分析级</a></li>
+        <li><a href="#工业实战级">工业实战级</a></li>
+      </ol>
+    </li>
+  </ol>
+</nav>
+    </details>
+<section class="article-content">
     
     <h1 id="usart--printf-重定向">USART — printf 重定向
 </h1><blockquote>
@@ -1461,52 +1537,18 @@
         document.head.appendChild(customFont);
     }());
 </script>
-<style>
-    #TableOfContents > ul, ol {
-        ul, ol {
-            display: none;
-        }
-        .open {
-            display: block;
-        }
-    }
-</style>
-
-<script>
-    function initTocHide() {
-        
-        let toc = document.querySelector(".widget--toc");
-        if (!toc) {
-            return;
-        }
-        
-        window.addEventListener('scroll', function() {
-            
-            let currentLi = document.querySelector(".active-class");
-            if (!currentLi) {
-                return
-            }
-            
-            let elementsByClassName = document.querySelectorAll(".open");
-            if (elementsByClassName.length > 0) {
-                elementsByClassName.forEach((ul) => {
-                    ul.classList.remove("open")
-                })
-            }
-            
-            if (currentLi.children.length > 1) {
-                currentLi.children[1].classList.add("open")
-            }
-            
-            let ul = currentLi.parentElement;
-            do {
-                ul.classList.add("open");
-                ul = ul.parentElement.parentElement
-            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
-        });
-    }
-    initTocHide()
-</script>
+<link rel="stylesheet" href="/companion/companion.min.6fb4f94fad21b79a578bf440060b1cbf4514ab8bf76723230ee40cde77a3b289.css">
+<div class="site-companion" id="site-companion" hidden>
+    <button type="button" class="site-companion__figure" aria-label="打开看板娘导览" aria-controls="companion-links" aria-expanded="false" title="打开看板娘导览">
+        <img src="/companion/cling.webp" alt="" width="144" height="160" loading="lazy" decoding="async">
+    </button>
+    <nav class="site-companion__links" id="companion-links" aria-label="看板娘导览" hidden>
+        <a href="/catalog/">文章目录<span aria-hidden="true">↗</span></a>
+        <a href="/search/">搜索文章<span aria-hidden="true">↗</span></a>
+    </nav>
+    <button type="button" class="site-companion__fold" aria-label="收起看板娘" title="收起看板娘"></button>
+</div>
+<script src="/companion/companion.min.3211aa08f24a53a610267f48c893f742f1ca476abe677840325e29e84472e662.js" defer></script>
 
     </body>
 </html>

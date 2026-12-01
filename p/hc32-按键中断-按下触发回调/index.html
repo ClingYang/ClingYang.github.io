@@ -6,7 +6,7 @@
 
 <link rel='canonical' href='https://clingyang.github.io/p/hc32-%E6%8C%89%E9%94%AE%E4%B8%AD%E6%96%AD-%E6%8C%89%E4%B8%8B%E8%A7%A6%E5%8F%91%E5%9B%9E%E8%B0%83/'>
 
-<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="HC32 按键中断 — 按下触发回调">
+<link rel="stylesheet" href="/scss/style.min.fc0d70d1f860d9c09dd51f510a9c842c020d764d6d0e88f9ba325a67474958cb.css"><meta property='og:title' content="HC32 按键中断 — 按下触发回调">
 <meta property='og:description' content="HC32F460 按键外部中断实验：PC13 配置为 EXINT13 下降沿触发，开启硬件滤波消抖，中断回调里置标志位供主循环处理。">
 <meta property='og:url' content='https://clingyang.github.io/p/hc32-%E6%8C%89%E9%94%AE%E4%B8%AD%E6%96%AD-%E6%8C%89%E4%B8%8B%E8%A7%A6%E5%8F%91%E5%9B%9E%E8%B0%83/'>
 <meta property='og:site_name' content='CLing'>
@@ -92,6 +92,27 @@
 
                 
                 <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/catalog/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>文章目录</span>
             </a>
         </li>
         
@@ -369,8 +390,38 @@
 
 </header>
 
-    <section class="article-content">
     
+
+    <details class="mobile-reading-toc">
+        <summary>本文目录</summary>
+        <nav aria-label="本文目录">
+  <ol>
+    <li><a href="#1-功能简介">1. 功能简介</a></li>
+    <li><a href="#2-硬件准备">2. 硬件准备</a></li>
+    <li><a href="#3-完整代码">3. 完整代码</a>
+      <ol>
+        <li><a href="#31-mainc">3.1 main.c</a></li>
+        <li><a href="#32-bsp-里的按键中断实现核心">3.2 BSP 里的按键中断实现（核心）</a></li>
+      </ol>
+    </li>
+    <li><a href="#4-代码分段讲解">4. 代码分段讲解</a>
+      <ol>
+        <li><a href="#41-exint-通道号--引脚号">4.1 EXINT 通道号 = 引脚号</a></li>
+        <li><a href="#42-硬件滤波一行代码搞定消抖">4.2 硬件滤波——一行代码搞定消抖</a></li>
+        <li><a href="#43-enexint--enable-是命门">4.3 <code>enExInt = Enable</code> 是命门</a></li>
+        <li><a href="#44-回调里的等待释放写法">4.4 回调里的「等待释放」写法</a></li>
+        <li><a href="#45-中断和主循环的协作标志位模式">4.5 中断和主循环的协作：标志位模式</a></li>
+        <li><a href="#46-exint_irqflgclr-不能忘">4.6 <code>EXINT_IrqFlgClr</code> 不能忘</a></li>
+      </ol>
+    </li>
+    <li><a href="#5-实验现象">5. 实验现象</a></li>
+    <li><a href="#6-常见问题">6. 常见问题</a></li>
+    <li><a href="#7-小结">7. 小结</a></li>
+    <li><a href="#8-拓展应用">8. 拓展应用</a></li>
+  </ol>
+</nav>
+    </details>
+<section class="article-content">
     
     <h1 id="按键中断按下触发回调">按键中断：按下触发回调
 </h1><blockquote>
@@ -1138,52 +1189,18 @@ BSP 实现：<code>bsp/ev_hc32f460_lqfp100_v2/ev_hc32f460_lqfp100_v2.c</code></p
         document.head.appendChild(customFont);
     }());
 </script>
-<style>
-    #TableOfContents > ul, ol {
-        ul, ol {
-            display: none;
-        }
-        .open {
-            display: block;
-        }
-    }
-</style>
-
-<script>
-    function initTocHide() {
-        
-        let toc = document.querySelector(".widget--toc");
-        if (!toc) {
-            return;
-        }
-        
-        window.addEventListener('scroll', function() {
-            
-            let currentLi = document.querySelector(".active-class");
-            if (!currentLi) {
-                return
-            }
-            
-            let elementsByClassName = document.querySelectorAll(".open");
-            if (elementsByClassName.length > 0) {
-                elementsByClassName.forEach((ul) => {
-                    ul.classList.remove("open")
-                })
-            }
-            
-            if (currentLi.children.length > 1) {
-                currentLi.children[1].classList.add("open")
-            }
-            
-            let ul = currentLi.parentElement;
-            do {
-                ul.classList.add("open");
-                ul = ul.parentElement.parentElement
-            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
-        });
-    }
-    initTocHide()
-</script>
+<link rel="stylesheet" href="/companion/companion.min.6fb4f94fad21b79a578bf440060b1cbf4514ab8bf76723230ee40cde77a3b289.css">
+<div class="site-companion" id="site-companion" hidden>
+    <button type="button" class="site-companion__figure" aria-label="打开看板娘导览" aria-controls="companion-links" aria-expanded="false" title="打开看板娘导览">
+        <img src="/companion/cling.webp" alt="" width="144" height="160" loading="lazy" decoding="async">
+    </button>
+    <nav class="site-companion__links" id="companion-links" aria-label="看板娘导览" hidden>
+        <a href="/catalog/">文章目录<span aria-hidden="true">↗</span></a>
+        <a href="/search/">搜索文章<span aria-hidden="true">↗</span></a>
+    </nav>
+    <button type="button" class="site-companion__fold" aria-label="收起看板娘" title="收起看板娘"></button>
+</div>
+<script src="/companion/companion.min.3211aa08f24a53a610267f48c893f742f1ca476abe677840325e29e84472e662.js" defer></script>
 
     </body>
 </html>

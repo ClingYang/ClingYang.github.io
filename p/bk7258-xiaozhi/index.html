@@ -6,7 +6,7 @@
 
 <link rel='canonical' href='https://clingyang.github.io/p/bk7258-xiaozhi/'>
 
-<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="BK7258 原生 Windows 开发（六）接入小智服务，验证应用层握手">
+<link rel="stylesheet" href="/scss/style.min.fc0d70d1f860d9c09dd51f510a9c842c020d764d6d0e88f9ba325a67474958cb.css"><meta property='og:title' content="BK7258 原生 Windows 开发（六）接入小智服务，验证应用层握手">
 <meta property='og:description' content="接入小智服务，验证应用层握手，附完整工程源码、构建记录和实板串口日志。">
 <meta property='og:url' content='https://clingyang.github.io/p/bk7258-xiaozhi/'>
 <meta property='og:site_name' content='CLing'>
@@ -92,6 +92,27 @@
 
                 
                 <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/catalog/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>文章目录</span>
             </a>
         </li>
         
@@ -361,8 +382,41 @@
 
 </header>
 
-    <section class="article-content">
     
+        <nav class="bk-series-nav" aria-label="BK7258 系列阅读导航">
+            <a class="bk-series-index" href="/catalog/#bk7258">BK7258 系列目录</a>
+            <span class="bk-series-position">第 6 / 6 篇</span>
+            <div class="bk-series-neighbors">
+                        <a rel="prev" href="/p/bk7258-softap/">上一篇 · Wi-Fi 热点</a>
+            </div>
+        </nav>
+
+    <details class="mobile-reading-toc">
+        <summary>本文目录</summary>
+        <nav aria-label="本文目录">
+  <ol>
+    <li><a href="#为什么同时支持-mqtt-和-websocket">为什么同时支持 MQTT 和 WebSocket</a></li>
+    <li><a href="#准备自己的-wi-fi-配置">准备自己的 Wi-Fi 配置</a></li>
+    <li><a href="#编译和查找固件">编译和查找固件</a></li>
+    <li><a href="#跟着源码走一次握手">跟着源码走一次握手</a></li>
+    <li><a href="#第一次绑定小智账号">第一次绑定小智账号</a>
+      <ol>
+        <li><a href="#从等待绑定到第一次成功握手">从等待绑定到第一次成功握手</a></li>
+      </ol>
+    </li>
+    <li><a href="#串口怎样判断连到了哪一层">串口怎样判断连到了哪一层</a></li>
+    <li><a href="#ap-与-cp-的入口">AP 与 CP 的入口</a>
+      <ol>
+        <li><a href="#ap">AP</a></li>
+        <li><a href="#cp">CP</a></li>
+      </ol>
+    </li>
+    <li><a href="#源码与相关篇目">源码与相关篇目</a></li>
+    <li><a href="#本次实板验证">本次实板验证</a></li>
+  </ol>
+</nav>
+    </details>
+<section class="article-content">
     
     <p>这块 BK7258 接入 2.4 GHz Wi-Fi 后，通过官方 OTA 服务完成账号绑定，拿到了 MQTT 连接参数。实板收到了 Broker 的 <code>CONNACK</code> 和小智服务端的 <code>hello</code>，随后主动结束会话。串口能区分“服务已经响应”“设备还在等绑定”和“应用层握手成功”这三个阶段。本例验证到握手和正常关闭，麦克风采集、Opus 音频收发与扬声器播放尚未实测。</p>
 <h2 id="为什么同时支持-mqtt-和-websocket">为什么同时支持 MQTT 和 WebSocket
@@ -1314,52 +1368,18 @@ CIF:I(3013):IPv6 gateway: [IPv6 地址]
         document.head.appendChild(customFont);
     }());
 </script>
-<style>
-    #TableOfContents > ul, ol {
-        ul, ol {
-            display: none;
-        }
-        .open {
-            display: block;
-        }
-    }
-</style>
-
-<script>
-    function initTocHide() {
-        
-        let toc = document.querySelector(".widget--toc");
-        if (!toc) {
-            return;
-        }
-        
-        window.addEventListener('scroll', function() {
-            
-            let currentLi = document.querySelector(".active-class");
-            if (!currentLi) {
-                return
-            }
-            
-            let elementsByClassName = document.querySelectorAll(".open");
-            if (elementsByClassName.length > 0) {
-                elementsByClassName.forEach((ul) => {
-                    ul.classList.remove("open")
-                })
-            }
-            
-            if (currentLi.children.length > 1) {
-                currentLi.children[1].classList.add("open")
-            }
-            
-            let ul = currentLi.parentElement;
-            do {
-                ul.classList.add("open");
-                ul = ul.parentElement.parentElement
-            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
-        });
-    }
-    initTocHide()
-</script>
+<link rel="stylesheet" href="/companion/companion.min.6fb4f94fad21b79a578bf440060b1cbf4514ab8bf76723230ee40cde77a3b289.css">
+<div class="site-companion" id="site-companion" hidden>
+    <button type="button" class="site-companion__figure" aria-label="打开看板娘导览" aria-controls="companion-links" aria-expanded="false" title="打开看板娘导览">
+        <img src="/companion/cling.webp" alt="" width="144" height="160" loading="lazy" decoding="async">
+    </button>
+    <nav class="site-companion__links" id="companion-links" aria-label="看板娘导览" hidden>
+        <a href="/catalog/">文章目录<span aria-hidden="true">↗</span></a>
+        <a href="/search/">搜索文章<span aria-hidden="true">↗</span></a>
+    </nav>
+    <button type="button" class="site-companion__fold" aria-label="收起看板娘" title="收起看板娘"></button>
+</div>
+<script src="/companion/companion.min.3211aa08f24a53a610267f48c893f742f1ca476abe677840325e29e84472e662.js" defer></script>
 
     </body>
 </html>

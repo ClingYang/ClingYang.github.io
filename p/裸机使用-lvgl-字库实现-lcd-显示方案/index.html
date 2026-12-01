@@ -6,7 +6,7 @@
 
 <link rel='canonical' href='https://clingyang.github.io/p/%E8%A3%B8%E6%9C%BA%E4%BD%BF%E7%94%A8-lvgl-%E5%AD%97%E5%BA%93%E5%AE%9E%E7%8E%B0-lcd-%E6%98%BE%E7%A4%BA%E6%96%B9%E6%A1%88/'>
 
-<link rel="stylesheet" href="/scss/style.min.e14f3ba93baae65b2aef2339f32b6f25d7a0184785ebf4f6bd7d3376ae5dc2d4.css"><meta property='og:title' content="裸机使用 LVGL 字库实现 LCD 显示方案">
+<link rel="stylesheet" href="/scss/style.min.fc0d70d1f860d9c09dd51f510a9c842c020d764d6d0e88f9ba325a67474958cb.css"><meta property='og:title' content="裸机使用 LVGL 字库实现 LCD 显示方案">
 <meta property='og:description' content="在 AT32F421 等无 OS 单片机上不跑完整 LVGL，只提取其字库数据和渲染器实现高质量 4bpp 抗锯齿文字显示">
 <meta property='og:url' content='https://clingyang.github.io/p/%E8%A3%B8%E6%9C%BA%E4%BD%BF%E7%94%A8-lvgl-%E5%AD%97%E5%BA%93%E5%AE%9E%E7%8E%B0-lcd-%E6%98%BE%E7%A4%BA%E6%96%B9%E6%A1%88/'>
 <meta property='og:site_name' content='CLing'>
@@ -92,6 +92,27 @@
 
                 
                 <span>主页</span>
+            </a>
+        </li>
+        
+        
+        <li >
+            <a href='/catalog/' >
+                
+                
+                
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg>
+
+
+
+                
+                <span>文章目录</span>
             </a>
         </li>
         
@@ -395,8 +416,64 @@
 
 </header>
 
-    <section class="article-content">
     
+
+    <details class="mobile-reading-toc">
+        <summary>本文目录</summary>
+        <nav aria-label="本文目录">
+  <ol>
+    <li><a href="#前言">前言</a></li>
+    <li><a href="#一方案对比">一、方案对比</a></li>
+    <li><a href="#二文件结构">二、文件结构</a></li>
+    <li><a href="#三核心原理">三、核心原理</a>
+      <ol>
+        <li><a href="#31-lvgl-字库文件格式">3.1 LVGL 字库文件格式</a></li>
+        <li><a href="#32-关键数据结构">3.2 关键数据结构</a></li>
+        <li><a href="#33-cmap-映射类型">3.3 cmap 映射类型</a></li>
+      </ol>
+    </li>
+    <li><a href="#四渲染器实现">四、渲染器实现</a>
+      <ol>
+        <li><a href="#41-字形查找">4.1 字形查找</a></li>
+        <li><a href="#42-坐标计算">4.2 坐标计算</a></li>
+        <li><a href="#43-两种渲染模式">4.3 两种渲染模式</a>
+          <ol>
+            <li><a href="#模式-a非透明bg--0xffff-批量写快">模式 A：非透明（bg != 0xFFFF）— 批量写，快</a></li>
+            <li><a href="#模式-b透明bg--0xffff-逐像素慢但安全">模式 B：透明（bg == 0xFFFF）— 逐像素，慢但安全</a></li>
+          </ol>
+        </li>
+      </ol>
+    </li>
+    <li><a href="#五ui-驱动设计">五、UI 驱动设计</a>
+      <ol>
+        <li><a href="#51-布局参考">5.1 布局参考</a></li>
+        <li><a href="#52-初始化">5.2 初始化</a></li>
+        <li><a href="#53-动态刷新与防闪">5.3 动态刷新与防闪</a></li>
+      </ol>
+    </li>
+    <li><a href="#六字库文件适配">六、字库文件适配</a>
+      <ol>
+        <li><a href="#61-修改-include">6.1 修改 include</a></li>
+        <li><a href="#62-开启-c99">6.2 开启 C99</a></li>
+        <li><a href="#63-字体对应关系示例">6.3 字体对应关系示例</a></li>
+      </ol>
+    </li>
+    <li><a href="#七常见问题">七、常见问题</a>
+      <ol>
+        <li><a href="#q字体完全不显示">Q：字体完全不显示</a></li>
+        <li><a href="#q字形位置偏移--显示在屏幕外">Q：字形位置偏移 / 显示在屏幕外</a></li>
+        <li><a href="#q刷新时频闪">Q：刷新时频闪</a></li>
+        <li><a href="#q字体边缘灰色光晕">Q：字体边缘灰色光晕</a></li>
+        <li><a href="#q数字残影如-0--1">Q：数字残影（如 &ldquo;0&rdquo; → &ldquo;1&rdquo;）</a></li>
+      </ol>
+    </li>
+    <li><a href="#八mainc-调用示例">八、main.c 调用示例</a></li>
+    <li><a href="#九移植到新项目">九、移植到新项目</a></li>
+    <li><a href="#总结">总结</a></li>
+  </ol>
+</nav>
+    </details>
+<section class="article-content">
     
     <h2 id="前言">前言
 </h2><p>做仪表类产品时，经常会遇到这样的需求：</p>
@@ -1272,52 +1349,18 @@
         document.head.appendChild(customFont);
     }());
 </script>
-<style>
-    #TableOfContents > ul, ol {
-        ul, ol {
-            display: none;
-        }
-        .open {
-            display: block;
-        }
-    }
-</style>
-
-<script>
-    function initTocHide() {
-        
-        let toc = document.querySelector(".widget--toc");
-        if (!toc) {
-            return;
-        }
-        
-        window.addEventListener('scroll', function() {
-            
-            let currentLi = document.querySelector(".active-class");
-            if (!currentLi) {
-                return
-            }
-            
-            let elementsByClassName = document.querySelectorAll(".open");
-            if (elementsByClassName.length > 0) {
-                elementsByClassName.forEach((ul) => {
-                    ul.classList.remove("open")
-                })
-            }
-            
-            if (currentLi.children.length > 1) {
-                currentLi.children[1].classList.add("open")
-            }
-            
-            let ul = currentLi.parentElement;
-            do {
-                ul.classList.add("open");
-                ul = ul.parentElement.parentElement
-            } while (ul !== undefined && (ul.localName === 'ul' || ul.localName === 'ol'))
-        });
-    }
-    initTocHide()
-</script>
+<link rel="stylesheet" href="/companion/companion.min.6fb4f94fad21b79a578bf440060b1cbf4514ab8bf76723230ee40cde77a3b289.css">
+<div class="site-companion" id="site-companion" hidden>
+    <button type="button" class="site-companion__figure" aria-label="打开看板娘导览" aria-controls="companion-links" aria-expanded="false" title="打开看板娘导览">
+        <img src="/companion/cling.webp" alt="" width="144" height="160" loading="lazy" decoding="async">
+    </button>
+    <nav class="site-companion__links" id="companion-links" aria-label="看板娘导览" hidden>
+        <a href="/catalog/">文章目录<span aria-hidden="true">↗</span></a>
+        <a href="/search/">搜索文章<span aria-hidden="true">↗</span></a>
+    </nav>
+    <button type="button" class="site-companion__fold" aria-label="收起看板娘" title="收起看板娘"></button>
+</div>
+<script src="/companion/companion.min.3211aa08f24a53a610267f48c893f742f1ca476abe677840325e29e84472e662.js" defer></script>
 
     </body>
 </html>
